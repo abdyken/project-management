@@ -246,7 +246,7 @@ async function run(type, name, width) {
       .getByLabel("Answer", { exact: true })
       .fill("QA answer from the admissions office")
     await card
-      .getByRole("button", { name: "Send to admissions", exact: true })
+      .getByRole("button", { name: "Send reply", exact: true })
       .click()
     await card.waitFor({ state: "detached" })
     await page.goto(`${BASE}/account/requests`)

@@ -63,6 +63,12 @@ async function run(browserType, name, width) {
       await page.waitForURL(/\/staff\/faq$/)
       await drawer.waitFor({ state: "hidden" })
       record(name, width, "staff menu closes after opening a section", true)
+      await menu.click()
+      await drawer.waitFor()
+      await page.setViewportSize({ width: 1280, height: 820 })
+      await drawer.waitFor({ state: "hidden" })
+      record(name, width, "staff menu gives way to desktop navigation", await page.getByRole("navigation", { name: "Staff area" }).isVisible())
+      await page.setViewportSize({ width, height: 820 })
       await page.goto(`${BASE}/staff`)
     }
 

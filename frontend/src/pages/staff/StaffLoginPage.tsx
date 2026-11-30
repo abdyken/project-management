@@ -65,7 +65,7 @@ export function StaffLoginPage() {
           <p className="mt-4 max-w-[40ch] text-muted-foreground">{t("login.lead")}</p>
           <form onSubmit={onSubmit} className="mt-7 space-y-5 border-t-2 border-ink bg-card p-4 sm:p-6" noValidate>
             <label className="block space-y-2 text-sm font-semibold">
-              <span>{t("login.email")}</span>
+              <span className="block">{t("login.email")}</span>
               <Input
                 type="email"
                 autoComplete="username"
@@ -78,7 +78,7 @@ export function StaffLoginPage() {
               />
             </label>
             <label className="block space-y-2 text-sm font-semibold">
-              <span>{t("login.password")}</span>
+              <span className="block">{t("login.password")}</span>
               <Input
                 type="password"
                 autoComplete="current-password"

@@ -255,7 +255,7 @@ export function StaffDashboardPage() {
 
       <div className="mt-6 grid items-start gap-4 @3xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Section title={t("dash.perDay")}>
-          <PerDayChart data={data.per_day} />
+          {data.questions ? <PerDayChart data={data.per_day} /> : <p className="text-sm text-muted-foreground">{t("dash.none")}</p>}
         </Section>
         <Section title={t("dash.topQuestions")}>
           {data.top_questions.length === 0 ? (

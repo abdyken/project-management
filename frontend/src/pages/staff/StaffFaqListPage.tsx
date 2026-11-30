@@ -104,14 +104,14 @@ export function StaffFaqListPage() {
                     <th scope="col">{t("faq.col.question")}</th>
                     <th scope="col" className="hidden @2xl:table-cell">{t("faq.col.category")}</th>
                     <th scope="col" className="hidden @2xl:table-cell">{t("faq.col.languages")}</th>
-                    <th scope="col">{t("faq.col.status")}</th>
+                    <th scope="col" className="hidden @2xl:table-cell">{t("faq.col.status")}</th>
                     <th scope="col" className="hidden @2xl:table-cell">{t("faq.col.updated")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {faq.data.items.map((item) => (
                     <tr key={item.faq_id} className={tableRowClass}>
-                      <td className="hidden text-xs text-muted-foreground [overflow-wrap:anywhere] @2xl:table-cell">{item.faq_id}</td>
+                      <td className="hidden min-w-[4.5rem] text-xs text-muted-foreground @2xl:table-cell">{item.faq_id}</td>
                       <td>
                         <Link to={`/staff/faq/${item.faq_id}`} className={rowLinkClass}>
                           {item.question}
@@ -119,18 +119,21 @@ export function StaffFaqListPage() {
                         <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere] @2xl:hidden">
                           {item.faq_id} · {item.category}
                         </p>
-                        <p className="mt-1 text-xs text-muted-foreground @2xl:hidden">
-                          {item.languages.join(" / ").toUpperCase()} · {item.last_update}
-                          {item.updated_by ? <span className="block break-words">{item.updated_by}</span> : null}
-                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 @2xl:hidden">
+                          <StatusBadge status={item.status} />
+                          <span className="text-xs text-muted-foreground">
+                            {item.languages.join(" / ").toUpperCase()} · {item.last_update}
+                            {item.updated_by ? <span className="block">{item.updated_by}</span> : null}
+                          </span>
+                        </div>
                       </td>
                       <td className="hidden text-muted-foreground [overflow-wrap:anywhere] @2xl:table-cell">{item.category}</td>
                       <td className="hidden text-xs whitespace-nowrap uppercase @2xl:table-cell">{item.languages.join(" · ")}</td>
-                      <td>
+                      <td className="hidden @2xl:table-cell">
                         <StatusBadge status={item.status} />
                       </td>
                       <td className="hidden text-xs text-muted-foreground @2xl:table-cell">
-                        {item.last_update}
+                        <time dateTime={item.last_update} className="whitespace-nowrap">{item.last_update}</time>
                         {item.updated_by ? <span className="block [overflow-wrap:anywhere]">{item.updated_by}</span> : null}
                       </td>
                     </tr>
