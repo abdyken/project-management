@@ -65,7 +65,7 @@ export function StaffLayout() {
         <aside className="hidden border-r border-border py-8 pr-4 lg:block">
           <StaffNavigation />
         </aside>
-        <main id="staff-content" tabIndex={-1} className="min-w-0 px-4 pt-8 pb-16 sm:px-6 lg:pr-0 lg:pl-10">
+        <main id="staff-content" tabIndex={-1} className="@container min-w-0 px-4 pt-8 pb-16 sm:px-6 lg:pr-0 lg:pl-10">
           <ErrorBoundary key={location.pathname}>
             <Outlet />
           </ErrorBoundary>
