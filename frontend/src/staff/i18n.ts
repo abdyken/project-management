@@ -1,8 +1,6 @@
 import { isApiError } from "@/api/errors"
-import { useLanguageStore } from "@/i18n"
-
-// The staff area is used by the admissions office only, so it has Russian and English
-// labels; with Kazakh chosen on the portal it is shown in Russian (Sprint 4 decision).
+import { type Language, useLanguageStore } from "@/i18n"
+import { kk } from "@/staff/messages.kk"
 
 const en = {
   "staff.title": "Staff area",
@@ -554,7 +552,8 @@ const ru: Record<StaffKey, string> = {
   "prog.notFound": "Такой программы нет.",
 }
 
-const STAFF_MESSAGES = { en, ru }
+const STAFF_MESSAGES: Record<Language, Record<StaffKey, string>> = { en, ru, kk }
+const STAFF_LOCALES: Record<Language, string> = { en: "en-US", ru: "ru-RU", kk: "kk-KZ" }
 
 export type { StaffKey }
 
@@ -583,18 +582,17 @@ export function staffErrorKey(error: unknown): StaffKey {
 }
 
 export function useStaffLanguage() {
-  return useLanguageStore((state) => (state.language === "en" ? "en" : "ru"))
+  return useLanguageStore((state) => state.language)
 }
 
-// Staff dates: "2026-11-20T10:00:00Z" -> 20.11.2026 / Nov 20, 2026.
 export function useStaffDate() {
   const language = useStaffLanguage()
-  const format = new Intl.DateTimeFormat(language === "en" ? "en-US" : "ru-RU", { dateStyle: "medium" })
+  const format = new Intl.DateTimeFormat(STAFF_LOCALES[language], { dateStyle: "medium" })
   return (iso: string) => format.format(new Date(iso))
 }
 
 export function useStaffT() {
-  const language = useLanguageStore((state) => (state.language === "en" ? "en" : "ru"))
+  const language = useStaffLanguage()
   return (key: StaffKey, params?: Record<string, string | number>) => {
     const template = STAFF_MESSAGES[language][key]
     if (!params) return template
