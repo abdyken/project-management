@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useGuidanceT, type GuidanceKey } from "@/guidance/i18n"
 import { ErrorMessage, Field, fieldClass } from "@/components/guidance/fields"
+import { editorPanelClass } from "@/staff/styles"
 
 const numeric: Metric[] = [
   "unt_total",
@@ -218,13 +219,13 @@ function Editor({
   return (
     <form
       ref={formRef}
-      className="mt-8 space-y-6 border-t border-border pt-6"
+      className={`${editorPanelClass} space-y-6`}
       onSubmit={(e) => {
         e.preventDefault()
         mutation.mutate()
       }}
     >
-      <h2 className="text-xl font-medium">{t("rules")}</h2>
+      <h2 className="text-2xl">{t("rules")}</h2>
       {value.rules.map((rule, ri) => (
         <fieldset
           key={ri}

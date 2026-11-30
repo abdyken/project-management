@@ -3,10 +3,13 @@ import { type ReactNode, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { type Analytics, getAnalytics } from "@/api/staff"
 import { ThumbsDown, ThumbsUp } from "lucide-react"
+import { StaffListState } from "@/components/staff/StaffListState"
+import { StaffPageHeader } from "@/components/staff/StaffPageHeader"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/i18n"
+import { cn } from "@/lib/utils"
 import { useStaffT } from "@/staff/i18n"
-import { selectClass } from "@/staff/styles"
+import { rowLinkClass, selectClass, tableClass, tableHeadClass, tableRowClass } from "@/staff/styles"
 
 // Palette tokens: turquoise (answered) against slate grey (unanswered) differ in hue and
 // lightness, keep 3:1+ contrast on the white card and stay distinct for colour-blind readers.
@@ -17,21 +20,21 @@ const PLOT_HEIGHT = 160
 const REASONS = ["none", "wrong", "outdated", "unclear", "other"] as const
 type Reason = (typeof REASONS)[number]
 
-function Tile({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
+function Metric({ label, value, note, featured = false }: { label: string; value: ReactNode; note?: string; featured?: boolean }) {
   return (
-    <div className="border-t-4 border-primary bg-card p-4">
-      <p className="text-sm font-semibold text-muted-foreground">{label}</p>
-      <p className="mt-1 font-display text-3xl font-bold tabular-nums">{value}</p>
-      {note && <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>}
+    <div className={cn("min-w-0 bg-card p-3 sm:p-5", featured && "bg-field-tint")}>
+      <dt className="text-sm font-semibold text-muted-foreground">{label}</dt>
+      <dd className="mt-2 font-display text-4xl leading-none font-bold tabular-nums text-field-deep">{value}</dd>
+      {note && <dd className="mt-2 text-xs text-muted-foreground">{note}</dd>}
     </div>
   )
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="bg-card p-5">
-      <h2 className="text-sm font-medium">{title}</h2>
-      <div className="mt-3">{children}</div>
+    <section className="min-w-0 border border-border border-t-2 border-t-ink bg-card p-4 sm:p-5">
+      <h2 className="text-2xl">{title}</h2>
+      <div className="mt-4">{children}</div>
     </section>
   )
 }
@@ -39,13 +42,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Legend() {
   const t = useStaffT()
   return (
-    <div className="flex gap-4 text-xs text-muted-foreground">
+    <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
       {[
         [ANSWERED, t("dash.answered")],
         [UNANSWERED, t("dash.unanswered")],
       ].map(([color, label]) => (
         <span key={label} className="flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rounded-sm" style={{ background: color }} />
+          <span className="inline-block size-2.5" style={{ background: color }} aria-hidden="true" />
           {label}
         </span>
       ))}
@@ -63,7 +66,7 @@ function PerDayChart({ data }: { data: Analytics["per_day"] }) {
     <div>
       <Legend />
       <div className="mt-3 flex gap-2">
-        <div className="relative w-6 shrink-0 text-right text-xs text-muted-foreground tabular-nums" style={{ height: PLOT_HEIGHT }}>
+        <div className="relative w-8 shrink-0 text-right text-xs text-muted-foreground tabular-nums" style={{ height: PLOT_HEIGHT }} aria-hidden="true">
           {ticks.map((value) => (
             <span key={value} className="absolute right-0 -translate-y-1/2" style={{ top: PLOT_HEIGHT - (value / max) * PLOT_HEIGHT }}>
               {value}
@@ -88,28 +91,29 @@ function PerDayChart({ data }: { data: Analytics["per_day"] }) {
                   key={day.date}
                   type="button"
                   aria-label={label}
-                  className="relative flex h-full flex-1 flex-col justify-end outline-none focus-visible:bg-muted/60 hover:bg-muted/40"
+                  className="relative flex h-full min-w-0 flex-1 flex-col justify-end hover:bg-muted/40 focus-visible:bg-muted/60 focus-visible:-outline-offset-2"
                   onMouseEnter={() => setActive(index)}
                   onMouseLeave={() => setActive(null)}
                   onFocus={() => setActive(index)}
                   onBlur={() => setActive(null)}
+                  onClick={() => setActive(index)}
                 >
                   {unanswered > 0 && (
                     <span
-                      className="mx-auto block w-full max-w-6 rounded-t"
+                      className="mx-auto block w-full max-w-6"
                       style={{ height: (unanswered / max) * PLOT_HEIGHT, background: UNANSWERED, marginBottom: answered > 0 ? 2 : 0 }}
                     />
                   )}
                   {answered > 0 && (
                     <span
-                      className={`mx-auto block w-full max-w-6 ${unanswered > 0 ? "" : "rounded-t"}`}
+                      className="mx-auto block w-full max-w-6"
                       style={{ height: (answered / max) * PLOT_HEIGHT, background: ANSWERED }}
                     />
                   )}
                   {active === index && (
                     <span
                       role="tooltip"
-                      className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 w-max -translate-x-1/2 bg-card px-2 py-1 text-left text-xs shadow-overlay"
+                      className={cn("pointer-events-none absolute bottom-full z-10 mb-1 w-max bg-card px-2 py-1 text-left text-xs shadow-overlay", index < data.length / 2 ? "left-0" : "right-0")}
                     >
                       <span className="block font-medium">{day.date}</span>
                       <span className="block">
@@ -130,19 +134,19 @@ function PerDayChart({ data }: { data: Analytics["per_day"] }) {
           </div>
         </div>
       </div>
-      <details className="mt-3 text-xs">
-        <summary className="cursor-pointer text-muted-foreground">{t("dash.table")}</summary>
-        <table className="mt-2 w-full text-left tabular-nums">
-          <thead className="text-muted-foreground">
+      <details className="mt-4 border-t border-border text-sm">
+        <summary className="cursor-pointer py-3 font-semibold text-primary">{t("dash.table")}</summary>
+        <table className={tableClass}>
+          <thead className={tableHeadClass}>
             <tr>
-              <th className="font-normal">{t("dash.date")}</th>
-              <th className="font-normal">{t("dash.questions")}</th>
-              <th className="font-normal">{t("dash.unanswered")}</th>
+              <th scope="col">{t("dash.date")}</th>
+              <th scope="col">{t("dash.questions")}</th>
+              <th scope="col">{t("dash.unanswered")}</th>
             </tr>
           </thead>
           <tbody>
             {data.map((day) => (
-              <tr key={day.date}>
+              <tr key={day.date} className={tableRowClass}>
                 <td>{day.date}</td>
                 <td>{day.questions}</td>
                 <td>{day.unanswered}</td>
@@ -162,10 +166,10 @@ function Bars({ rows }: { rows: { label: string; value: number }[] }) {
   return (
     <ul className="space-y-2 text-sm">
       {rows.map((row) => (
-        <li key={row.label} className="grid grid-cols-[6rem_1fr_2.5rem] items-center gap-2">
-          <span className="truncate">{row.label}</span>
-          <span className="h-2.5 rounded-r bg-muted">
-            <span className="block h-full rounded-r" style={{ width: `${(row.value / max) * 100}%`, background: ANSWERED }} />
+        <li key={row.label} className="grid grid-cols-[minmax(5rem,1fr)_minmax(2rem,2fr)_auto] items-center gap-2">
+          <span className="[overflow-wrap:anywhere]">{row.label}</span>
+          <span className="h-2.5 bg-muted" aria-hidden="true">
+            <span className="block h-full" style={{ width: `${(row.value / max) * 100}%`, background: ANSWERED }} />
           </span>
           <span className="text-right tabular-nums">{row.value}</span>
         </li>
@@ -187,37 +191,34 @@ export function StaffDashboardPage() {
   })
 
   const header = (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-3xl leading-[1.12] font-medium">{t("dash.title")}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t("dash.lead")}</p>
-      </div>
-      <select
-        aria-label={t("inbox.period")}
-        className={selectClass}
-        value={days}
-        onChange={(event) => setParams({ days: event.target.value }, { replace: true })}
-      >
-        {PERIODS.map((value) => (
-          <option key={value} value={value}>
-            {t("inbox.days", { days: value })}
-          </option>
-        ))}
-      </select>
-    </div>
+    <StaffPageHeader
+      title={t("dash.title")}
+      description={t("dash.lead")}
+      actions={
+        <select
+          aria-label={t("inbox.period")}
+          className={selectClass}
+          value={days}
+          onChange={(event) => setParams({ days: event.target.value }, { replace: true })}
+        >
+          {PERIODS.map((value) => (
+            <option key={value} value={value}>
+              {t("inbox.days", { days: value })}
+            </option>
+          ))}
+        </select>
+      }
+    />
   )
 
-  if (report.isPending) return <>{header}<p className="mt-6 text-sm text-muted-foreground">{t("common.loading")}</p></>
+  if (report.isPending) return <>{header}<StaffListState kind="loading">{t("common.loading")}</StaffListState></>
   if (report.isError) {
     return (
       <>
         {header}
-        <div className="mt-6 text-sm">
-          <p>{t("common.error")}</p>
-          <Button variant="outline" size="sm" className="mt-3" onClick={() => report.refetch()}>
-            {t("common.retry")}
-          </Button>
-        </div>
+        <StaffListState kind="error" action={<Button variant="outline" size="sm" onClick={() => report.refetch()}>{t("common.retry")}</Button>}>
+          {t("common.error")}
+        </StaffListState>
       </>
     )
   }
@@ -229,14 +230,14 @@ export function StaffDashboardPage() {
   return (
     <div>
       {header}
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile label={t("dash.questions")} value={String(data.questions)} note={`${t("dash.sessions")}: ${data.sessions}`} />
-        <Tile label={t("dash.answered")} value={share(answered)} note={String(answered)} />
-        <Tile label={t("dash.unanswered")} value={share(data.unanswered)} note={String(data.unanswered)} />
-        <Tile
+      <dl className="mt-6 grid grid-cols-2 gap-px border border-border border-t-2 border-t-ink bg-border @2xl:grid-cols-[1.2fr_1fr_1fr_1fr]">
+        <Metric label={t("dash.questions")} value={String(data.questions)} note={`${t("dash.sessions")}: ${data.sessions}`} featured />
+        <Metric label={t("dash.answered")} value={share(answered)} note={String(answered)} />
+        <Metric label={t("dash.unanswered")} value={share(data.unanswered)} note={String(data.unanswered)} />
+        <Metric
           label={t("dash.ratings")}
           value={
-            <span className="inline-flex items-center gap-4">
+            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl">
               <span className="inline-flex items-center gap-1.5">
                 <ThumbsUp className="size-5 text-primary" aria-hidden="true" />
                 <span className="sr-only">{chatT("chat.helpful")}:</span>
@@ -250,19 +251,19 @@ export function StaffDashboardPage() {
             </span>
           }
         />
-      </div>
+      </dl>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid items-start gap-4 @3xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Section title={t("dash.perDay")}>
-          <PerDayChart data={data.per_day} />
+          {data.questions ? <PerDayChart data={data.per_day} /> : <p className="text-sm text-muted-foreground">{t("dash.none")}</p>}
         </Section>
         <Section title={t("dash.topQuestions")}>
           {data.top_questions.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("dash.none")}</p>
           ) : (
-            <ol className="space-y-1.5 text-sm">
+            <ol className="divide-y divide-border border-y border-border text-sm">
               {data.top_questions.map((row) => (
-                <li key={row.question} className="flex justify-between gap-3">
+                <li key={row.question} className="flex justify-between gap-3 py-3">
                   <span className="min-w-0 break-words">{row.question}</span>
                   <span className="shrink-0 tabular-nums text-muted-foreground">{row.count}</span>
                 </li>
@@ -274,10 +275,10 @@ export function StaffDashboardPage() {
           {data.top_sources.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("dash.none")}</p>
           ) : (
-            <ol className="space-y-1.5 text-sm">
+            <ol className="divide-y divide-border border-y border-border text-sm">
               {data.top_sources.map((row) => (
-                <li key={row.faq_id} className="flex justify-between gap-3">
-                  <Link to={`/staff/faq/${row.faq_id}`} className="min-w-0 break-words hover:underline">
+                <li key={row.faq_id} className="flex justify-between gap-3 py-3">
+                  <Link to={`/staff/faq/${row.faq_id}`} className={rowLinkClass}>
                     <span className="text-muted-foreground">{row.faq_id}</span> {row.question}
                   </Link>
                   <span className="shrink-0 tabular-nums text-muted-foreground">{row.count}</span>

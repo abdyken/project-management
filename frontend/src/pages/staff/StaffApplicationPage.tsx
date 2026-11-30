@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Download } from "lucide-react"
 import { useRef, useState, type FormEvent, type RefObject } from "react"
-import { Link, useParams } from "react-router-dom"
+import { useParams } from "react-router-dom"
 import {
   documentUrl,
   getStaffApplication,
@@ -11,12 +12,15 @@ import {
 } from "@/api/applications"
 import { StatusBadge } from "@/components/applications/StatusBadge"
 import { fieldClass } from "@/components/guidance/fields"
+import { StaffBackLink } from "@/components/staff/StaffBackLink"
+import { StaffListState } from "@/components/staff/StaffListState"
+import { StaffPageHeader } from "@/components/staff/StaffPageHeader"
 import { Button } from "@/components/ui/button"
 import { isApiError } from "@/api/errors"
 import { useI18n } from "@/i18n"
 import { fileSize } from "@/lib/files"
 import { staffErrorKey, useStaffDate, useStaffLanguage, useStaffT, type StaffKey } from "@/staff/i18n"
-import { selectClass } from "@/staff/styles"
+import { editorPanelClass, selectClass } from "@/staff/styles"
 
 // Same rules as the API (ADR 0002).
 const NEXT: Partial<Record<ApplicationStatus, StaffStatusChange[]>> = {
@@ -47,22 +51,22 @@ function Decide({ application, statusBox, onSaved }: { application: StaffApplica
       if (isApiError(error) && error.code === "INVALID_STATUS_CHANGE") void cache.invalidateQueries({ queryKey: ["staff", "applications", "detail", application.id] })
     },
   })
-  if (options.length === 0) return <p className="mt-8 text-sm text-muted-foreground">{t("app.closed")}</p>
+  if (options.length === 0) return <p className="mt-6 border border-border bg-field-tint p-4 text-sm text-field-deep">{t("app.closed")}</p>
   const needsNote = NOTE_REQUIRED.includes(status) && !note.trim()
   function onSubmit(event: FormEvent) {
     event.preventDefault()
     change.mutate()
   }
   return (
-    <form onSubmit={onSubmit} className="mt-10 max-w-2xl border-t border-border pt-6" aria-labelledby="decide-title">
-      <h2 id="decide-title" className="text-lg font-medium">
+    <form onSubmit={onSubmit} className={editorPanelClass} aria-labelledby="decide-title">
+      <h2 id="decide-title" className="text-2xl">
         {t("app.decide")}
       </h2>
-      <div className="mt-4 space-y-1 text-sm">
-        <label htmlFor="application-status" className="block">
+      <div className="mt-4 space-y-2 text-sm">
+        <label htmlFor="application-status" className="block font-semibold">
           {t("app.newStatus")}
         </label>
-        <select id="application-status" className={selectClass} value={status} onChange={(event) => setStatus(event.target.value as StaffStatusChange)}>
+        <select id="application-status" className={`${selectClass} max-w-full`} value={status} onChange={(event) => setStatus(event.target.value as StaffStatusChange)}>
           {options.map((value) => (
             <option key={value} value={value}>
               {t(`app.status.${value}`)}
@@ -70,8 +74,8 @@ function Decide({ application, statusBox, onSaved }: { application: StaffApplica
           ))}
         </select>
       </div>
-      <div className="mt-4 space-y-1 text-sm">
-        <label htmlFor="application-note" className="block">
+      <div className="mt-4 max-w-2xl space-y-2 text-sm">
+        <label htmlFor="application-note" className="block font-semibold">
           {t("app.note")}
         </label>
         <textarea
@@ -127,19 +131,17 @@ export function StaffApplicationPage() {
     const notFound = id === null || (isApiError(query.error) && query.error.status === 404)
     return (
       <div>
-        <Link to="/staff/applications" className="text-sm underline">
-          ← {t("app.back")}
-        </Link>
+        <StaffBackLink to="/staff/applications">{t("app.back")}</StaffBackLink>
         {notFound ? (
           <p role="alert" className="mt-6 text-sm">
             {t("app.notFound")}
           </p>
         ) : query.isPending ? (
-          <p className="mt-6 text-sm">{t("common.loading")}</p>
+          <StaffListState kind="loading">{t("common.loading")}</StaffListState>
         ) : (
-          <p role="alert" className="mt-6 text-sm text-destructive">
+          <StaffListState kind="error" action={<Button variant="outline" size="sm" onClick={() => query.refetch()}>{t("common.retry")}</Button>}>
             {t(staffErrorKey(query.error))}
-          </p>
+          </StaffListState>
         )}
       </div>
     )
@@ -159,16 +161,17 @@ export function StaffApplicationPage() {
   ].filter((group) => group.documents.length > 0)
 
   return (
-    <div>
-      <Link to="/staff/applications" className="text-sm underline">
-        ← {t("app.back")}
-      </Link>
-      <p className="mt-6 text-xs text-muted-foreground">
+    <div className="max-w-5xl">
+      <StaffBackLink to="/staff/applications">{t("app.back")}</StaffBackLink>
+      <StaffPageHeader
+        title={application.full_name ?? application.applicant_email}
+        description={programTitle(application.program)}
+        className="[overflow-wrap:anywhere]"
+      />
+      <p className="mt-3 text-sm text-muted-foreground">
         #{application.id} · {application.program.program_id} · {t(`app.type.${application.applicant_type}`)}
       </p>
-      <h1 className="mt-1 text-3xl leading-[1.12] font-medium">{application.full_name ?? application.applicant_email}</h1>
-      <p className="text-muted-foreground">{programTitle(application.program)}</p>
-      <div ref={statusBox} tabIndex={-1} className="mt-3 flex flex-wrap items-center gap-3 rounded text-sm outline-none focus-visible:ring-2">
+      <div ref={statusBox} tabIndex={-1} className="mt-4 flex flex-wrap items-center gap-3 text-sm">
         <StatusBadge status={application.status} label={t(`app.status.${application.status}`)} />
         {application.submitted_at && <span className="text-muted-foreground">{t("app.submitted", { date: date(application.submitted_at) })}</span>}
         <span role="status" className="sr-only">
@@ -176,55 +179,67 @@ export function StaffApplicationPage() {
         </span>
       </div>
       {application.staff_note && (
-        <div className="mt-4 max-w-2xl border-l-2 border-primary pl-4 text-sm">
+        <div className="mt-4 bg-field-tint p-4 text-sm">
           {/* After a resubmission the note is from the earlier review, not about the current version. */}
           <p className="font-medium">{t(["submitted", "in_review"].includes(application.status) ? "app.previousNote" : "app.currentNote")}</p>
           <p className="mt-1 whitespace-pre-wrap break-words">{application.staff_note}</p>
         </div>
       )}
 
-      <h2 className="mt-8 text-lg font-medium">{t("app.form")}</h2>
-      <dl className="mt-3 grid max-w-2xl gap-x-6 gap-y-2 text-sm sm:grid-cols-[14rem_1fr]">
-        <dt className="text-muted-foreground">{t("app.field.email")}</dt>
-        <dd className="break-all">{application.applicant_email}</dd>
-        {FIELDS.map((field) => (
-          <div key={field} className="contents">
-            <dt className="text-muted-foreground">{t(`app.field.${field}`)}</dt>
-            <dd className="break-words">{value(t, application, field)}</dd>
+      <section className={editorPanelClass}>
+        <h2 className="text-2xl">{t("app.form")}</h2>
+        <dl className="mt-4 divide-y divide-border border-y border-border text-sm [&>div]:grid [&>div]:gap-x-4 [&>div]:gap-y-1 [&>div]:py-2 sm:[&>div]:grid-cols-[13rem_minmax(0,1fr)]">
+          <div>
+            <dt className="text-muted-foreground">{t("app.field.email")}</dt>
+            <dd className="[overflow-wrap:anywhere]">{application.applicant_email}</dd>
           </div>
-        ))}
-        <dt className="text-muted-foreground">{t("app.field.consent")}</dt>
-        <dd>{t(application.consent ? "app.yes" : "app.no")}</dd>
-      </dl>
-
-      <h2 className="mt-8 text-lg font-medium">{t("app.docs")}</h2>
-      {groups.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">{t("app.docs.none")}</p>
-      ) : (
-        <ul className="mt-3 max-w-2xl space-y-3 text-sm">
-          {groups.map((group) => (
-            <li key={group.key}>
-              <p className="font-medium">{group.name}</p>
-              <ul className="mt-1 space-y-1">
-                {group.documents.map((document) => (
-                  <li key={document.id} className="flex flex-wrap gap-x-3">
-                    <span className="break-all">{document.original_name}</span>
-                    <span className="text-xs text-muted-foreground">{fileSize(document.size_bytes, language)}</span>
-                    <a
-                      className="inline-block py-1 underline"
-                      href={documentUrl(application.id, document.id, true)}
-                      download={document.original_name}
-                      aria-label={`${t("app.download")}: ${document.original_name}`}
-                    >
-                      {t("app.download")}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </li>
+          {FIELDS.map((field) => (
+            <div key={field}>
+              <dt className="text-muted-foreground">{t(`app.field.${field}`)}</dt>
+              <dd className="break-words">{value(t, application, field)}</dd>
+            </div>
           ))}
-        </ul>
-      )}
+          <div>
+            <dt className="text-muted-foreground">{t("app.field.consent")}</dt>
+            <dd>{t(application.consent ? "app.yes" : "app.no")}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className={editorPanelClass}>
+        <h2 className="text-2xl">{t("app.docs")}</h2>
+        {groups.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">{t("app.docs.none")}</p>
+        ) : (
+          <ul className="mt-4 space-y-4 text-sm">
+            {groups.map((group) => (
+              <li key={group.key}>
+                <p className="font-medium">{group.name}</p>
+                <ul className="mt-2 divide-y divide-border border-y border-border">
+                  {group.documents.map((document) => (
+                    <li key={document.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
+                      <div className="min-w-0">
+                        <span className="block [overflow-wrap:anywhere]">{document.original_name}</span>
+                        <span className="text-xs text-muted-foreground">{fileSize(document.size_bytes, language)}</span>
+                      </div>
+                      <Button asChild variant="outline" size="sm">
+                        <a
+                          href={documentUrl(application.id, document.id, true)}
+                          download={document.original_name}
+                          aria-label={`${t("app.download")}: ${document.original_name}`}
+                        >
+                          <Download aria-hidden="true" />
+                          {t("app.download")}
+                        </a>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <Decide key={application.status} application={application} statusBox={statusBox} onSaved={setSaved} />
     </div>
   )

@@ -9,6 +9,9 @@ import {
 } from "@/api/guidance"
 import { isApiError } from "@/api/errors"
 import { useApplicant } from "@/applicant/session"
+import { StaffListState } from "@/components/staff/StaffListState"
+import { StaffPageHeader } from "@/components/staff/StaffPageHeader"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useGuidanceT } from "@/guidance/i18n"
 import { useI18n } from "@/i18n"
@@ -16,6 +19,7 @@ import { Field, fieldClass } from "@/components/guidance/fields"
 import { GuidanceShell } from "@/components/guidance/GuidanceShell"
 import { randomId } from "@/lib/utils"
 import { useStaffT, type StaffKey } from "@/staff/i18n"
+import { filterBarClass, selectClass } from "@/staff/styles"
 
 // The staff side shows these labels from the staff dictionary, so Kazakh falls back to Russian.
 const STAFF_TEXT = {
@@ -65,24 +69,29 @@ function RequestCard({
       cache.invalidateQueries({ queryKey: ["staff", "requests"] }),
   })
   return (
-    <article className="border-2 border-border bg-card p-6">
-      <p className="text-xs text-muted-foreground">
-        #{item.id} ·{" "}
-        {staff ? item.created_at.slice(0, 10) : deadline(item.created_at)} ·{" "}
-        {t(item.answer ? "answered" : "new")}
-      </p>
+    <article className={staff ? "border border-border bg-card p-4 sm:p-6" : "border-2 border-border bg-card p-6"}>
+      {staff ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">#{item.id} · {item.created_at.slice(0, 10)}</p>
+          <Badge tone={item.answer ? "field" : "neutral"}>{t(item.answer ? "answered" : "new")}</Badge>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          #{item.id} · {deadline(item.created_at)} · {t(item.answer ? "answered" : "new")}
+        </p>
+      )}
       <p className="mt-3 whitespace-pre-wrap break-words" lang={item.language}>
         {item.question}
       </p>
       {item.answer && (
-        <div className="mt-4 border-l-2 border-primary pl-4">
+        <div className={staff ? "mt-4 border-t border-border pt-4" : "mt-4 border-l-2 border-primary pl-4"}>
           <h2 className="text-sm font-medium">{t("answer")}</h2>
           <p className="mt-2 whitespace-pre-wrap break-words">{item.answer}</p>
         </div>
       )}
       {staff && !item.answer && (
         <form
-          className="mt-4"
+          className="mt-4 max-w-3xl border-t border-border pt-4"
           onSubmit={(e) => {
             e.preventDefault()
             mutation.mutate()
@@ -209,37 +218,43 @@ function RequestsContent({
         </form>
       )}
       {staff && (
-        <Field label={staffT("req.status")}>
-          <select
-            className={`${fieldClass} mb-5 max-w-xs`}
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value)
-              setOffset(0)
-            }}
-          >
-            {(["new", "answered", "all"] as const).map((v) => (
-              <option key={v} value={v}>
-                {t(v)}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <div className={filterBarClass}>
+          <Field label={staffT("req.status")}>
+            <select
+              className={`${selectClass} w-full min-w-48`}
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value)
+                setOffset(0)
+              }}
+            >
+              {(["new", "answered", "all"] as const).map((v) => (
+                <option key={v} value={v}>
+                  {t(v)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
       )}
-      {data.isPending && <p>{t("working")}</p>}
+      {data.isPending && (staff ? <StaffListState kind="loading">{t("working")}</StaffListState> : <p>{t("working")}</p>)}
       {data.isError && (
-        <>
+        staff ? (
+          <StaffListState kind="error" action={<Button variant="outline" size="sm" onClick={() => data.refetch()}>{t("retry")}</Button>}>
+            {t("error")}
+          </StaffListState>
+        ) : <>
           <RequestError error={data.error} staff={staff} />
           <Button className="my-4" onClick={() => void data.refetch()}>
             {t("retry")}
           </Button>
         </>
       )}
-      <div className="space-y-4">
+      <div className={staff && data.data?.items.length ? "mt-6 space-y-4" : "space-y-4"}>
         {data.data?.items.map((item) => (
           <RequestCard key={item.id} item={item} staff={staff} />
         ))}
-        {data.data?.items.length === 0 && <p>{t("empty")}</p>}
+        {data.data?.items.length === 0 && (staff ? <StaffListState kind="empty">{t("empty")}</StaffListState> : <p>{t("empty")}</p>)}
       </div>
       <div className="mt-5 flex gap-3">
         {offset > 0 && (
@@ -297,7 +312,7 @@ export function StaffRequestsPage() {
   const t = useStaffT()
   return (
     <div>
-      <h1 className="mb-8 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.08] font-medium">{t("nav.requests")}</h1>
+      <StaffPageHeader title={t("nav.requests")} description={t("nav.about.requests")} />
       <RequestsContent staff />
     </div>
   )

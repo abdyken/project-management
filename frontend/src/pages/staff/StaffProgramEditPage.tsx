@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react"
 import { type FormEvent, useState } from "react"
-import { Link, useNavigate, useParams } from "react-router-dom"
+import { useNavigate, useParams } from "react-router-dom"
 import { isNotFound } from "@/api/errors"
 import {
   type ApplicantType,
@@ -16,9 +16,12 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { type StaffKey, staffErrorKey, useStaffT } from "@/staff/i18n"
-import { selectClass } from "@/staff/styles"
+import { editorPanelClass, selectClass } from "@/staff/styles"
 import { invalidateProgramData } from "@/lib/public-cache"
 import { GuidanceEditor } from "@/components/staff/GuidanceEditor"
+import { StaffBackLink } from "@/components/staff/StaffBackLink"
+import { StaffListState } from "@/components/staff/StaffListState"
+import { StaffPageHeader } from "@/components/staff/StaffPageHeader"
 
 type Facts = Record<
   | "program_id"
@@ -124,12 +127,12 @@ function DocumentsEditor({ program, applicantType }: { program: StaffProgram; ap
   const title = t(`prog.documents.${applicantType}` as StaffKey)
 
   return (
-    <section aria-label={title} className="mt-8">
-      <h2 className="text-lg font-medium">{title}</h2>
+    <section aria-label={title} className={editorPanelClass}>
+      <h2 className="text-2xl">{title}</h2>
       {documents.length === 0 && <p className="mt-2 text-sm text-muted-foreground">{t("prog.noDocuments")}</p>}
-      <ol className="mt-3 space-y-3">
+      <ol className="mt-4 divide-y divide-border border-y border-border">
         {documents.map((doc, index) => (
-          <li key={index} className="rounded-md border border-border bg-card p-3">
+          <li key={index} className="min-w-0 py-4">
             <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
               <label className="block space-y-1 text-sm">
                 <span>
@@ -142,11 +145,11 @@ function DocumentsEditor({ program, applicantType }: { program: StaffProgram; ap
                 <Input value={doc.deadline} onChange={(event) => patch(index, { deadline: event.target.value })} />
               </label>
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-4 text-sm">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
               <label className="flex items-center gap-2">
                 {t("prog.doc.format")}
                 <select
-                  className={`${selectClass} h-8`}
+                  className={selectClass}
                   value={doc.format}
                   onChange={(event) => patch(index, { format: event.target.value as StaffDocument["format"] })}
                 >
@@ -155,11 +158,11 @@ function DocumentsEditor({ program, applicantType }: { program: StaffProgram; ap
                 </select>
               </label>
               <label className="flex items-center gap-2">
-                <input type="checkbox" checked={doc.translation} onChange={(event) => patch(index, { translation: event.target.checked })} />
+                <input type="checkbox" className="size-4 accent-primary" checked={doc.translation} onChange={(event) => patch(index, { translation: event.target.checked })} />
                 {t("prog.doc.translation")}
               </label>
               <label className="flex items-center gap-2">
-                <input type="checkbox" checked={doc.notarisation} onChange={(event) => patch(index, { notarisation: event.target.checked })} />
+                <input type="checkbox" className="size-4 accent-primary" checked={doc.notarisation} onChange={(event) => patch(index, { notarisation: event.target.checked })} />
                 {t("prog.doc.notarisation")}
               </label>
               <span className="ml-auto flex gap-1">
@@ -237,14 +240,12 @@ export function StaffProgramEditPage() {
     },
   })
 
-  if (!isNew && program.isPending) return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+  if (!isNew && program.isPending) return <StaffListState kind="loading">{t("common.loading")}</StaffListState>
   if (!isNew && program.isError) {
     return (
       <div className="text-sm">
-        <h1 className="text-base font-normal">{isNotFound(program.error) ? t("prog.notFound") : t("common.error")}</h1>
-        <Link to="/staff/programs" className="mt-3 inline-block underline">
-          {t("prog.back")}
-        </Link>
+        <StaffBackLink to="/staff/programs">{t("prog.back")}</StaffBackLink>
+        <StaffPageHeader title={isNotFound(program.error) ? t("prog.notFound") : t("common.error")} />
       </div>
     )
   }
@@ -271,20 +272,17 @@ export function StaffProgramEditPage() {
 
   return (
     <div className="max-w-4xl">
-      <Link to="/staff/programs" className="text-sm text-muted-foreground hover:text-foreground">
-        {t("prog.back")}
-      </Link>
-      <h1 className="mt-3 text-3xl leading-[1.12] font-medium">
-        {isNew ? t("prog.newTitle") : `${program.data!.program_id} · ${program.data!.title}`}
-      </h1>
+      <StaffBackLink to="/staff/programs">{t("prog.back")}</StaffBackLink>
+      <StaffPageHeader title={isNew ? t("prog.newTitle") : program.data?.title} description={program.data?.program_id} className="[overflow-wrap:anywhere]" />
       {program.data?.updated_by && (
         <p className="mt-1 text-xs text-muted-foreground">
           {t("edit.updatedBy", { date: program.data.updated_at!.slice(0, 10), name: program.data.updated_by })}
         </p>
       )}
 
-      <form onSubmit={onSubmit} aria-label={t("prog.facts")} className="mt-6">
-        <p className="text-sm text-muted-foreground">{t("prog.emptyHint")}</p>
+      <form onSubmit={onSubmit} aria-label={t("prog.facts")} className={editorPanelClass}>
+        <h2 className="text-2xl">{t("prog.details")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t("prog.emptyHint")}</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {isNew && (
             <label className="block space-y-1.5 text-sm">
@@ -312,17 +310,22 @@ export function StaffProgramEditPage() {
             </select>
           </label>
           {text("language", "prog.language")}
-          {text("tuition_per_ects_kzt", "prog.feeKzt", { type: "number", min: 0, inputMode: "numeric" })}
-          {text("tuition_per_ects_usd", "prog.feeUsd", { type: "number", min: 0, inputMode: "numeric" })}
-          {text("deadline_local", "prog.deadlineLocal", { type: "date" })}
-          {text("deadline_international", "prog.deadlineInternational", { type: "date" })}
-          {text("source_url", "prog.sourceUrl", { type: "url" })}
         </div>
+        <fieldset className="mt-6 border-t border-border pt-4">
+          <legend className="pr-3 font-semibold">{t("prog.feesAndDeadlines")}</legend>
+          <div className="grid gap-4 md:grid-cols-2">
+            {text("tuition_per_ects_kzt", "prog.feeKzt", { type: "number", min: 0, inputMode: "numeric" })}
+            {text("tuition_per_ects_usd", "prog.feeUsd", { type: "number", min: 0, inputMode: "numeric" })}
+            {text("deadline_local", "prog.deadlineLocal", { type: "date" })}
+            {text("deadline_international", "prog.deadlineInternational", { type: "date" })}
+          </div>
+        </fieldset>
+        <div className="mt-4">{text("source_url", "prog.sourceUrl", { type: "url" })}</div>
         <label className="mt-4 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={facts.is_active} onChange={(event) => update({ is_active: event.target.checked })} />
+          <input type="checkbox" className="size-4 accent-primary" checked={facts.is_active} onChange={(event) => update({ is_active: event.target.checked })} />
           {t("prog.active")}
         </label>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
           <Button type="submit" disabled={!canSave || (!isNew && draft === null)}>
             {save.isPending ? t("edit.saving") : isNew ? t("prog.create") : t("prog.saveFacts")}
           </Button>

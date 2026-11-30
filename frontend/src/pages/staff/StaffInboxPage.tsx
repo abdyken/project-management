@@ -1,10 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useSearchParams } from "react-router-dom"
 import { dismissInboxGroup, type InboxStatus, listInbox } from "@/api/staff"
+import { StaffListState } from "@/components/staff/StaffListState"
+import { StaffPageHeader } from "@/components/staff/StaffPageHeader"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { staffErrorKey, useStaffT } from "@/staff/i18n"
-import { selectClass } from "@/staff/styles"
+import { filterBarClass, rowLinkClass, selectClass } from "@/staff/styles"
 
 const STATUSES: InboxStatus[] = ["new", "answered", "dismissed"]
 const PERIODS = [7, 30, 90]
@@ -39,18 +41,20 @@ export function StaffInboxPage() {
 
   return (
     <div>
-      <h1 className="text-3xl leading-[1.12] font-medium">{t("inbox.title")}</h1>
-      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t("inbox.lead")}</p>
+      <StaffPageHeader title={t("inbox.title")} description={t("inbox.lead")} />
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <div role="group" aria-label={t("inbox.statusFilter")} className="flex border border-border text-sm">
+      <div className={filterBarClass}>
+        <div role="group" aria-label={t("inbox.statusFilter")} className="flex min-h-11 flex-wrap border border-input text-sm">
           {STATUSES.map((value) => (
             <button
               key={value}
               type="button"
               aria-pressed={status === value}
               onClick={() => setParam("status", value)}
-              className={cn("px-3 py-1.5", status === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
+              className={cn(
+                "min-h-10 flex-1 px-2 py-1.5 font-semibold sm:px-3",
+                status === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+              )}
             >
               {t(`inbox.status.${value}`)}
             </button>
@@ -66,26 +70,23 @@ export function StaffInboxPage() {
       </div>
 
       {inbox.isPending ? (
-        <p className="mt-6 text-sm text-muted-foreground">{t("common.loading")}</p>
+        <StaffListState kind="loading">{t("common.loading")}</StaffListState>
       ) : inbox.isError ? (
-        <div className="mt-6 text-sm">
-          <p>{t("common.error")}</p>
-          <Button variant="outline" size="sm" className="mt-3" onClick={() => inbox.refetch()}>
-            {t("common.retry")}
-          </Button>
-        </div>
+        <StaffListState kind="error" action={<Button variant="outline" size="sm" onClick={() => inbox.refetch()}>{t("common.retry")}</Button>}>
+          {t("common.error")}
+        </StaffListState>
       ) : inbox.data.items.length === 0 ? (
-        <p className="mt-6 text-sm text-muted-foreground">{t("inbox.empty")}</p>
+        <StaffListState kind="empty">{t("inbox.empty")}</StaffListState>
       ) : (
         <>
-          <p className="mt-4 text-xs text-muted-foreground">
+          <p role="status" className="mt-6 text-sm font-semibold text-muted-foreground">
             {t("inbox.summary", { groups: inbox.data.items.length, asks: inbox.data.total_asks })}
           </p>
-          <ul className="mt-2 divide-y divide-border/60 border-y border-border/60">
+          <ul className="mt-3 divide-y divide-border border-y border-border border-t-2 border-t-ink bg-card">
             {inbox.data.items.map((group) => (
-              <li key={group.key} className="flex flex-wrap items-start justify-between gap-3 py-3">
+              <li key={group.key} className="flex flex-col justify-between gap-3 p-4 @2xl:flex-row @2xl:flex-wrap @2xl:items-start">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm break-words" lang={group.language}>
+                  <p className="font-semibold [overflow-wrap:anywhere]" lang={group.language}>
                     {group.question}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -94,7 +95,7 @@ export function StaffInboxPage() {
                     {group.faq_id && (
                       <>
                         {" · "}
-                        <Link to={`/staff/faq/${group.faq_id}`} className="underline">
+                        <Link to={`/staff/faq/${group.faq_id}`} className={rowLinkClass}>
                           {t("inbox.answeredBy", { faq: group.faq_id })}
                         </Link>
                       </>
