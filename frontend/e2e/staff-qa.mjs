@@ -239,7 +239,7 @@ async function staffStories(page, name, width) {
   record(name, width, "9.2 seven days in the chart", days === 7, `${days} columns`)
   await page.locator('button[aria-label^="20"]').last().hover()
   record(name, width, "9.2 hovering a day shows its numbers", await page.getByRole("tooltip").isVisible())
-  const questions = Number(await page.locator("p", { hasText: /^Questions$/ }).locator("xpath=following-sibling::p[1]").innerText())
+  const questions = Number(await page.locator("dt", { hasText: /^Questions$/ }).locator("xpath=following-sibling::dd[1]").innerText())
   record(name, width, "9.2 the question count is shown", questions > 0, `${questions}`)
   await page.screenshot({ path: `${OUT}/staff-dashboard.png`, fullPage: true })
 }
