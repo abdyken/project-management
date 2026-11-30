@@ -250,7 +250,61 @@ async function staffStories(page, name, width) {
   await page.screenshot({ path: `${OUT}/staff-dashboard.png`, fullPage: true })
 }
 
+async function staffKazakh(browserType, name, width) {
+  const browser = await browserType.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width, height: 820 }, locale: "en-US" })
+    page.setDefaultTimeout(8000)
+    await page.goto(`${BASE}/staff/login`)
+    await page.getByRole("button", { name: "Қазақша", exact: true }).click()
+    const login = page.getByRole("heading", { name: "Қызметтік бөлімге кіру", exact: true })
+    await login.waitFor()
+    await page.getByLabel("Электрондық пошта", { exact: true }).fill(EMAIL)
+    await page.getByLabel("Құпиясөз", { exact: true }).fill(PASSWORD)
+    await page.getByRole("button", { name: "Кіру", exact: true }).click()
+    await page.waitForURL(/\/staff$/)
+    await page.getByRole("heading", { name: /^Сәлеметсіз бе/ }).waitFor()
+    record(name, width, "staff sign-in and overview appear in Kazakh", true)
+
+    if (width < 1024) {
+      await page.getByRole("button", { name: "Мәзір", exact: true }).click()
+      const menu = page.getByRole("dialog", { name: "Қызметтік бөлім" })
+      await menu.waitFor()
+      record(name, width, "staff mobile menu declares Kazakh", (await menu.getAttribute("lang")) === "kk")
+      await menu.getByRole("link", { name: "Жиі қойылатын сұрақтар", exact: true }).click()
+      await page.waitForURL(/\/staff\/faq$/)
+      await menu.waitFor({ state: "hidden" })
+    }
+
+    for (const [route, heading] of [
+      ["faq", "Жиі қойылатын сұрақтар"],
+      ["faq/new", "Жиі қойылатын сұрақты қосу"],
+      ["programs", "Бағдарламалар және құжаттар тізімі"],
+      ["programs/new", "Жаңа бағдарлама"],
+      ["applications", "Өтінімдер"],
+      ["requests", "Талапкерлердің сұрақтары"],
+      ["inbox", "Жауапсыз сұрақтар"],
+      ["dashboard", "Талапкерлер не туралы сұрайды"],
+    ]) {
+      await page.goto(`${BASE}/staff/${route}`)
+      const title = page.getByRole("heading", { name: heading, exact: true, level: 1 })
+      await title.waitFor()
+      record(name, width, `Kazakh persists on /staff/${route}`, await title.evaluate((node) => node.closest("[lang]")?.lang === "kk"))
+    }
+  } catch (error) {
+    record(name, width, "staff Kazakh localization", false, String(error).split("\n")[0])
+  } finally {
+    await browser.close()
+  }
+}
+
 const RUNS = qaRuns()
+const testedKazakh = new Set()
+for (const { type, name, width } of RUNS) {
+  if (testedKazakh.has(name)) continue
+  testedKazakh.add(name)
+  await staffKazakh(type, name, width)
+}
 for (const { type, name, width } of RUNS) await run(type, name, width)
 
 const failed = results.filter((r) => !r.ok)
