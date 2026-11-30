@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom"
 import { listStaffApplications, STAFF_PAGE, type StaffQueueFilter } from "@/api/applications"
 import { allProgramsQuery } from "@/api/programs"
 import { StatusBadge } from "@/components/applications/StatusBadge"
+import { Field } from "@/components/guidance/fields"
 import { StaffListState } from "@/components/staff/StaffListState"
 import { StaffPageHeader } from "@/components/staff/StaffPageHeader"
 import { Button } from "@/components/ui/button"
@@ -48,31 +49,33 @@ export function StaffApplicationsPage() {
     <div>
       <StaffPageHeader title={t("app.title")} description={t("app.lead")} />
       <div className={filterBarClass}>
-        <label className="block min-w-0 space-y-1.5 text-sm font-semibold sm:min-w-48">
-          <span>{t("app.filter")}</span>
-          <select className={`${selectClass} w-full font-normal`} value={status} onChange={(event) => setParam({ status: event.target.value, offset: "" })}>
-            {FILTERS.map((value) => (
-              <option key={value} value={value}>
-                {t(filterLabel(value))}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block min-w-0 space-y-1.5 text-sm font-semibold sm:flex-1">
-          <span>{t("app.program")}</span>
-          <select
-            className={`${selectClass} w-full font-normal`}
-            value={programId}
-            onChange={(event) => setParam({ program: event.target.value, offset: "" })}
-          >
-            <option value="">{t("app.program.all")}</option>
-            {(programs.data?.programs ?? []).map((program) => (
-              <option key={program.program_id} value={program.program_id}>
-                {program.program_id} · {programTitle(program)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="min-w-0 sm:min-w-48">
+          <Field label={t("app.filter")}>
+            <select className={`${selectClass} w-full`} value={status} onChange={(event) => setParam({ status: event.target.value, offset: "" })}>
+              {FILTERS.map((value) => (
+                <option key={value} value={value}>
+                  {t(filterLabel(value))}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <div className="min-w-0 sm:flex-1">
+          <Field label={t("app.program")}>
+            <select
+              className={`${selectClass} w-full`}
+              value={programId}
+              onChange={(event) => setParam({ program: event.target.value, offset: "" })}
+            >
+              <option value="">{t("app.program.all")}</option>
+              {(programs.data?.programs ?? []).map((program) => (
+                <option key={program.program_id} value={program.program_id}>
+                  {program.program_id} · {programTitle(program)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
       </div>
       {queue.isError && (
         <StaffListState kind="error" action={<Button variant="outline" size="sm" onClick={() => queue.refetch()}>{t("common.retry")}</Button>}>
