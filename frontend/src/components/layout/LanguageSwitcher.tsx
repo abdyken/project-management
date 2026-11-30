@@ -1,9 +1,8 @@
 import { LANGUAGES, useI18n, useLanguageStore } from "@/i18n"
 import { cn } from "@/lib/utils"
 
-// Three square tiles. On a turquoise field (header) the chosen language is a white tile;
-// on light surfaces (staff area) it is a turquoise tile.
-export function LanguageSwitcher({ tone = "light" }: { tone?: "light" | "field" }) {
+// Three square tiles. On a turquoise field the chosen language is a white tile.
+export function LanguageSwitcher({ tone = "light", className }: { tone?: "light" | "field"; className?: string }) {
   const { t, language } = useI18n()
   const setLanguage = useLanguageStore((state) => state.setLanguage)
   const onField = tone === "field"
@@ -12,7 +11,7 @@ export function LanguageSwitcher({ tone = "light" }: { tone?: "light" | "field" 
     <div
       role="group"
       aria-label={t("language.switch")}
-      className={cn("flex items-stretch text-[0.8125rem] font-semibold", onField ? "border border-field-foreground/50" : "border border-input")}
+      className={cn("flex items-stretch text-[0.8125rem] font-semibold", onField ? "border border-field-foreground/50" : "border border-input", className)}
     >
       {LANGUAGES.map((option) => {
         const active = language === option.code

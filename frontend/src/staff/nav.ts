@@ -1,19 +1,37 @@
+import { BookOpen, ChartNoAxesColumn, ClipboardList, GraduationCap, Inbox, MessageSquareText, type LucideIcon } from "lucide-react"
 import { useFeatures } from "@/api/features"
 import type { StaffKey } from "@/staff/i18n"
 
-// Staff pages in the header and on the start page; each story adds its own entry
-// (US20 FAQ, US22 inbox, US9 dashboard).
-export const STAFF_NAV: { to: string; label: StaffKey }[] = [
-  { to: "/staff/applications", label: "nav.applications" },
-  { to: "/staff/requests", label: "nav.requests" },
-  { to: "/staff/inbox", label: "nav.inbox" },
-  { to: "/staff/faq", label: "nav.faq" },
-  { to: "/staff/programs", label: "nav.catalogue" },
-  { to: "/staff/dashboard", label: "nav.dashboard" },
+type StaffNavItem = {
+  to: string
+  label: StaffKey
+  description: StaffKey
+  icon: LucideIcon
+}
+
+const STAFF_NAV_GROUPS: { title: StaffKey; items: StaffNavItem[] }[] = [
+  {
+    title: "nav.admissionsGroup",
+    items: [
+      { to: "/staff/applications", label: "nav.applications", description: "nav.about.applications", icon: ClipboardList },
+      { to: "/staff/requests", label: "nav.requests", description: "nav.about.requests", icon: MessageSquareText },
+    ],
+  },
+  {
+    title: "nav.contentGroup",
+    items: [
+      { to: "/staff/programs", label: "nav.catalogue", description: "nav.about.catalogue", icon: GraduationCap },
+      { to: "/staff/faq", label: "nav.faq", description: "nav.about.faq", icon: BookOpen },
+      { to: "/staff/inbox", label: "nav.inbox", description: "nav.about.inbox", icon: Inbox },
+      { to: "/staff/dashboard", label: "nav.dashboard", description: "nav.about.dashboard", icon: ChartNoAxesColumn },
+    ],
+  },
 ]
 
-// Online applications (Sprint 7) stay out of the menu while the feature is switched off.
 export function useStaffNav() {
   const features = useFeatures()
-  return STAFF_NAV.filter((item) => item.to !== "/staff/applications" || features.data?.applications === true)
+  return STAFF_NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => item.to !== "/staff/applications" || features.data?.applications === true),
+  }))
 }

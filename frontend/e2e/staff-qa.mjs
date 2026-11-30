@@ -47,6 +47,25 @@ async function run(browserType, name, width) {
     await page.getByRole("heading", { name: /^Welcome/ }).waitFor()
     record(name, width, "19.3 login opens the staff area", true)
 
+    if (width < 1024) {
+      const menu = page.getByRole("button", { name: "Menu", exact: true })
+      const drawer = page.getByRole("dialog", { name: "Staff area" })
+      await menu.focus()
+      await page.keyboard.press("Enter")
+      await drawer.waitFor()
+      const overview = drawer.getByRole("link", { name: "Overview", exact: true })
+      record(name, width, "staff menu marks the current section", (await overview.getAttribute("aria-current")) === "page")
+      await page.keyboard.press("Escape")
+      await drawer.waitFor({ state: "hidden" })
+      record(name, width, "staff menu restores focus on Escape", await menu.evaluate((node) => node === document.activeElement))
+      await menu.click()
+      await drawer.getByRole("link", { name: "FAQ", exact: true }).click()
+      await page.waitForURL(/\/staff\/faq$/)
+      await drawer.waitFor({ state: "hidden" })
+      record(name, width, "staff menu closes after opening a section", true)
+      await page.goto(`${BASE}/staff`)
+    }
+
     const cookies = await context.cookies()
     const session = cookies.find((cookie) => cookie.name === "staff_session")
     record(name, width, "19.2 session cookie is HttpOnly and limited to /api/staff", Boolean(session?.httpOnly && session.path === "/api/staff"))
