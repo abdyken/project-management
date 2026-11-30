@@ -1,12 +1,15 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { ArrowRight } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 import { listStaffApplications, STAFF_PAGE, type StaffQueueFilter } from "@/api/applications"
 import { allProgramsQuery } from "@/api/programs"
 import { StatusBadge } from "@/components/applications/StatusBadge"
+import { StaffListState } from "@/components/staff/StaffListState"
+import { StaffPageHeader } from "@/components/staff/StaffPageHeader"
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/i18n"
 import { staffErrorKey, useStaffDate, useStaffT, type StaffKey } from "@/staff/i18n"
-import { selectClass } from "@/staff/styles"
+import { filterBarClass, selectClass } from "@/staff/styles"
 
 const FILTERS: StaffQueueFilter[] = ["open", "submitted", "in_review", "needs_changes", "accepted", "rejected", "all"]
 
@@ -43,24 +46,22 @@ export function StaffApplicationsPage() {
 
   return (
     <div>
-      <h1 className="text-3xl leading-[1.12] font-medium">{t("app.title")}</h1>
-      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t("app.lead")}</p>
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-        <div className="flex items-center gap-2">
-          <label htmlFor="applications-filter">{t("app.filter")}</label>
-          <select id="applications-filter" className={selectClass} value={status} onChange={(event) => setParam({ status: event.target.value, offset: "" })}>
+      <StaffPageHeader title={t("app.title")} description={t("app.lead")} />
+      <div className={filterBarClass}>
+        <label className="block min-w-0 space-y-1.5 text-sm font-semibold sm:min-w-48">
+          <span>{t("app.filter")}</span>
+          <select className={`${selectClass} w-full font-normal`} value={status} onChange={(event) => setParam({ status: event.target.value, offset: "" })}>
             {FILTERS.map((value) => (
               <option key={value} value={value}>
                 {t(filterLabel(value))}
               </option>
             ))}
           </select>
-        </div>
-        <div className="flex min-w-0 items-center gap-2">
-          <label htmlFor="applications-program">{t("app.program")}</label>
+        </label>
+        <label className="block min-w-0 space-y-1.5 text-sm font-semibold sm:flex-1">
+          <span>{t("app.program")}</span>
           <select
-            id="applications-program"
-            className={`${selectClass} max-w-[16rem]`}
+            className={`${selectClass} w-full font-normal`}
             value={programId}
             onChange={(event) => setParam({ program: event.target.value, offset: "" })}
           >
@@ -71,48 +72,47 @@ export function StaffApplicationsPage() {
               </option>
             ))}
           </select>
-        </div>
+        </label>
       </div>
       {queue.isError && (
-        <div role="alert" className="mt-6 text-sm text-destructive">
-          {t(staffErrorKey(queue.error))}{" "}
-          <button type="button" className="underline" onClick={() => void queue.refetch()}>
-            {t("common.retry")}
-          </button>
-        </div>
+        <StaffListState kind="error" action={<Button variant="outline" size="sm" onClick={() => queue.refetch()}>{t("common.retry")}</Button>}>
+          {t(staffErrorKey(queue.error))}
+        </StaffListState>
       )}
-      {queue.isPending && <p className="mt-6 text-sm">{t("common.loading")}</p>}
+      {queue.isPending && <StaffListState kind="loading">{t("common.loading")}</StaffListState>}
       {pastTheEnd ? (
-        <p className="mt-6 text-sm text-muted-foreground">
-          {t("app.pageEmpty")}{" "}
-          <button type="button" className="underline" onClick={() => setParam({ offset: "" })}>
-            {t("app.firstPage")}
-          </button>
-        </p>
+        <StaffListState kind="empty" action={<Button variant="outline" size="sm" onClick={() => setParam({ offset: "" })}>{t("app.firstPage")}</Button>}>
+          {t("app.pageEmpty")}
+        </StaffListState>
       ) : (
-        queue.data && queue.data.items.length === 0 && <p className="mt-6 text-sm text-muted-foreground">{t("app.empty")}</p>
+        queue.data && queue.data.items.length === 0 && (
+          <StaffListState kind="empty">{t(status === "open" && !programId ? "app.emptyOpen" : "app.empty")}</StaffListState>
+        )
       )}
       {queue.data && queue.data.items.length > 0 && (
-        <ul className="mt-6 divide-y divide-border border-y border-border">
+        <ul aria-busy={queue.isFetching} className="mt-6 divide-y divide-border border-y border-border border-t-2 border-t-ink bg-card">
           {queue.data.items.map((item) => (
-            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+            <li key={item.id} className="grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">
                   #{item.id} · {item.program.program_id} · {t(`app.type.${item.applicant_type}`)}
                 </p>
-                <p className="mt-1 break-words font-medium">{item.full_name ?? item.applicant_email}</p>
-                <p className="text-sm text-muted-foreground">{programTitle(item.program)}</p>
+                <p className="mt-1 font-semibold [overflow-wrap:anywhere]">{item.full_name ?? item.applicant_email}</p>
+                <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{programTitle(item.program)}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {item.submitted_at && <>{t("app.submitted", { date: date(item.submitted_at) })} · </>}
                   {t("app.documents", { count: item.documents })}
                 </p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 sm:justify-end">
                 <StatusBadge status={item.status} label={t(`app.status.${item.status}`)} />
-                <Link to={`/staff/applications/${item.id}`} className="inline-block py-1 text-sm font-medium underline">
-                  {t("app.open")}
-                  <span className="sr-only"> #{item.id}</span>
-                </Link>
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`/staff/applications/${item.id}`}>
+                    {t("app.open")}
+                    <span className="sr-only"> #{item.id}</span>
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
               </div>
             </li>
           ))}
