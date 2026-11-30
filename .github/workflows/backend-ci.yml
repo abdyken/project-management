@@ -14,7 +14,8 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Keep browser system packages on a stable Ubuntu release when ubuntu-latest moves.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: backend
