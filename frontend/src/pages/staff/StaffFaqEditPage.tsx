@@ -1,13 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState } from "react"
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
+import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { isNotFound } from "@/api/errors"
 import { answerInboxGroup, createFaq, type FaqItem, type FaqItemInput, getFaq, setFaqStatus, updateFaq } from "@/api/staff"
+import { StaffBackLink } from "@/components/staff/StaffBackLink"
+import { StaffListState } from "@/components/staff/StaffListState"
+import { StaffPageHeader } from "@/components/staff/StaffPageHeader"
 import { StatusBadge } from "@/components/staff/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { staffErrorKey, useStaffT } from "@/staff/i18n"
+import { staffErrorKey, useStaffLanguage, useStaffT } from "@/staff/i18n"
+import { editorPanelClass } from "@/staff/styles"
 
 type Lang = "en" | "ru" | "kk"
 type TextField = "question" | "answer" | "source_link" | "evidence"
@@ -18,7 +22,7 @@ const LANGS: Lang[] = ["en", "ru", "kk"]
 const DEGREES = ["bachelor", "master", "phd"] as const
 const APPLICANTS = ["local", "international"] as const
 const textareaClass =
-  "w-full rounded-md border border-input bg-card px-3 py-2 text-base outline-none sm:text-sm focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/20"
+  "w-full border-2 border-input bg-card px-3 py-2 text-base outline-none hover:border-ink focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
 function key(field: TextField, lang: Lang) {
   return (lang === "en" ? field : `${field}_${lang}`) as keyof Form & `${TextField}${string}`
@@ -63,6 +67,7 @@ function languageState(form: Form, lang: Lang): "complete" | "empty" | "incomple
 
 export function StaffFaqEditPage() {
   const t = useStaffT()
+  const language = useStaffLanguage()
   const { faqId } = useParams()
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -127,14 +132,12 @@ export function StaffFaqEditPage() {
   const form = draft ?? (isNew ? toForm({ question: params.get("question") ?? "" }) : item.data ? toForm(item.data) : null)
   const dirty = draft !== null
 
-  if (!isNew && item.isPending) return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+  if (!isNew && item.isPending) return <StaffListState kind="loading">{t("common.loading")}</StaffListState>
   if (!isNew && item.isError) {
     return (
       <div className="text-sm">
-        <h1 className="text-base font-normal">{isNotFound(item.error) ? t("edit.notFound") : t("common.error")}</h1>
-        <Link to="/staff/faq" className="mt-3 inline-block underline">
-          {t("edit.back")}
-        </Link>
+        <StaffBackLink to="/staff/faq">{t("edit.back")}</StaffBackLink>
+        <StaffPageHeader title={isNotFound(item.error) ? t("edit.notFound") : t("common.error")} />
       </div>
     )
   }
@@ -161,57 +164,63 @@ export function StaffFaqEditPage() {
 
   return (
     <form onSubmit={onSubmit} className="max-w-3xl">
-      <Link to="/staff/faq" className="text-sm text-muted-foreground hover:text-foreground">
-        {t("edit.back")}
-      </Link>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl leading-[1.12] font-medium">{isNew ? t("edit.newTitle") : faqId}</h1>
-        {status && <StatusBadge status={status} />}
-      </div>
+      <StaffBackLink to="/staff/faq">{t("edit.back")}</StaffBackLink>
+      <StaffPageHeader
+        title={isNew ? t("edit.newTitle") : (language === "ru" && item.data?.question_ru) || item.data?.question || faqId}
+        className="[overflow-wrap:anywhere]"
+      />
       {item.data && (
-        <p className="mt-1 text-xs text-muted-foreground">
-          {item.data.updated_by
-            ? t("edit.updatedBy", { date: item.data.last_update, name: item.data.updated_by })
-            : t("edit.updatedOn", { date: item.data.last_update })}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+          {status && <StatusBadge status={status} />}
+          <span className="text-muted-foreground [overflow-wrap:anywhere]">{faqId}</span>
+          <span className="text-muted-foreground">
+            {item.data.updated_by
+              ? t("edit.updatedBy", { date: item.data.last_update, name: item.data.updated_by })
+              : t("edit.updatedOn", { date: item.data.last_update })}
+          </span>
+        </div>
       )}
-      {status && <p className="mt-2 text-sm">{t(`edit.${status}Note`)}</p>}
-      {inboxKey && <p className="mt-2 border-l-2 border-gold pl-3 text-sm">{t("inbox.linkTitle")}</p>}
+      {status && <p className="mt-3 text-sm text-muted-foreground">{t(`edit.${status}Note`)}</p>}
+      {inboxKey && <p className="mt-4 bg-field-tint p-3 text-sm text-field-deep">{t("inbox.linkTitle")}</p>}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto_auto]">
-        <label className="block space-y-1.5 text-sm">
-          <span>{t("edit.category")}</span>
-          <Input value={form.category} onChange={(event) => update({ category: event.target.value })} pattern="[a-z][a-z\-]*" required />
-          <span className="block text-xs text-muted-foreground">{t("edit.categoryHint")}</span>
-        </label>
-        <fieldset className="space-y-1.5 text-sm">
-          <legend>{t("edit.degrees")}</legend>
-          {DEGREES.map((degree) => (
-            <label key={degree} className="flex items-center gap-2">
-              <input type="checkbox" checked={form.degrees.includes(degree)} onChange={() => update({ degrees: toggle(form.degrees, degree) })} />
-              {t(`edit.degree.${degree}`)}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset className="space-y-1.5 text-sm">
-          <legend>{t("edit.applicantTypes")}</legend>
-          {APPLICANTS.map((type) => (
-            <label key={type} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.applicant_types.includes(type)}
-                onChange={() => update({ applicant_types: toggle(form.applicant_types, type) })}
-              />
-              {t(`edit.applicant.${type}`)}
-            </label>
-          ))}
-        </fieldset>
-      </div>
+      <section className={editorPanelClass}>
+        <h2 className="text-2xl">{t("edit.audience")}</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <label className="block space-y-1.5 text-sm">
+            <span>{t("edit.category")}</span>
+            <Input value={form.category} onChange={(event) => update({ category: event.target.value })} pattern="[a-z][a-z\-]*" required />
+            <span className="block text-xs text-muted-foreground">{t("edit.categoryHint")}</span>
+          </label>
+          <fieldset className="space-y-1.5 text-sm">
+            <legend>{t("edit.degrees")}</legend>
+            {DEGREES.map((degree) => (
+              <label key={degree} className="flex items-center gap-2">
+                <input type="checkbox" className="size-4 accent-primary" checked={form.degrees.includes(degree)} onChange={() => update({ degrees: toggle(form.degrees, degree) })} />
+                {t(`edit.degree.${degree}`)}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="space-y-1.5 text-sm">
+            <legend>{t("edit.applicantTypes")}</legend>
+            {APPLICANTS.map((type) => (
+              <label key={type} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={form.applicant_types.includes(type)}
+                  onChange={() => update({ applicant_types: toggle(form.applicant_types, type) })}
+                />
+                {t(`edit.applicant.${type}`)}
+              </label>
+            ))}
+          </fieldset>
+        </div>
+      </section>
 
       <div
         role="tablist"
         aria-label={t("edit.langGroup")}
-        className="mt-6 flex border-b border-border text-sm"
+        className="mt-6 flex flex-wrap gap-1 border-b border-border text-sm"
         onKeyDown={(event) => {
           const index = LANGS.indexOf(tab)
           const target =
@@ -238,8 +247,8 @@ export function StaffFaqEditPage() {
             tabIndex={tab === lang ? 0 : -1}
             onClick={() => setTab(lang)}
             className={cn(
-              "-mb-px border-b-2 px-3 py-2",
-              tab === lang ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+              "min-h-11 flex-1 border-b-2 px-2 py-2 font-semibold sm:flex-none sm:px-4",
+              tab === lang ? "border-primary bg-field-tint text-field-deep" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
             {t(`edit.lang.${lang}`)}
@@ -248,7 +257,7 @@ export function StaffFaqEditPage() {
         ))}
       </div>
 
-      <div id="faq-tabpanel" role="tabpanel" aria-labelledby={`faq-tab-${tab}`} className="mt-4 space-y-4">
+      <div id="faq-tabpanel" role="tabpanel" aria-labelledby={`faq-tab-${tab}`} className="space-y-4 border border-t-0 border-border bg-card p-4 sm:p-6">
         <label className="block space-y-1.5 text-sm">
           <span>{t("edit.question")}</span>
           <Input value={form[key("question", tab)]} onChange={(event) => update({ [key("question", tab)]: event.target.value })} />
@@ -300,12 +309,12 @@ export function StaffFaqEditPage() {
         {notice && !dirty && <p role="status">{notice}</p>}
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-wrap gap-3 border-t border-border pt-4">
         <Button type="submit" disabled={!canSave || (!isNew && !dirty)}>
           {save.isPending ? t("edit.saving") : isNew ? t("edit.saveDraft") : t("edit.save")}
         </Button>
         {!isNew && status !== "published" && (
-          <Button type="button" disabled={!canSave} onClick={() => changeStatus.mutate("publish")}>
+          <Button type="button" variant="outline" disabled={!canSave} onClick={() => changeStatus.mutate("publish")}>
             {t("edit.publish")}
           </Button>
         )}

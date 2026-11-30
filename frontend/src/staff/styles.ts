@@ -6,3 +6,5 @@ export const tableClass = "w-full border-collapse border-t-2 border-ink bg-card 
 export const tableHeadClass = "border-b border-border bg-field-tint text-xs text-field-deep [&_th]:px-3 [&_th]:py-3 [&_th]:font-semibold sm:[&_th]:px-4"
 export const tableRowClass = "border-b border-border align-top hover:bg-secondary/40 focus-within:bg-secondary/40 [&_td]:px-3 [&_td]:py-3 sm:[&_td]:px-4"
 export const rowLinkClass = "font-semibold text-primary [overflow-wrap:anywhere] underline decoration-primary/30 hover:decoration-primary"
+
+export const editorPanelClass = "mt-6 min-w-0 border border-border border-t-2 border-t-ink bg-card p-4 sm:p-6"
