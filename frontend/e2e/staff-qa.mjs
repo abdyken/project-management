@@ -259,11 +259,13 @@ async function staffKazakh(browserType, name, width) {
     await page.getByRole("button", { name: "Қазақша", exact: true }).click()
     const login = page.getByRole("heading", { name: "Қызметтік бөлімге кіру", exact: true })
     await login.waitFor()
+    await page.screenshot({ path: `${OUT}/staff-kazakh-login-${name}-${width}.png` })
     await page.getByLabel("Электрондық пошта", { exact: true }).fill(EMAIL)
     await page.getByLabel("Құпиясөз", { exact: true }).fill(PASSWORD)
     await page.getByRole("button", { name: "Кіру", exact: true }).click()
     await page.waitForURL(/\/staff$/)
     await page.getByRole("heading", { name: /^Сәлеметсіз бе/ }).waitFor()
+    await page.screenshot({ path: `${OUT}/staff-kazakh-home-${name}-${width}.png` })
     record(name, width, "staff sign-in and overview appear in Kazakh", true)
 
     if (width < 1024) {
@@ -290,6 +292,29 @@ async function staffKazakh(browserType, name, width) {
       const title = page.getByRole("heading", { name: heading, exact: true, level: 1 })
       await title.waitFor()
       record(name, width, `Kazakh persists on /staff/${route}`, await title.evaluate((node) => node.closest("[lang]")?.lang === "kk"))
+      record(name, width, `Kazakh layout fits on /staff/${route}`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    }
+
+    for (const [route, id, field] of [
+      ["faq", "faq-002", "question"],
+      ["faq", "faq-001", "question"],
+      ["programs", "6B06102", "title"],
+    ]) {
+      const response = await page.request.get(`${BASE}/api/staff/${route}/${id}`)
+      if (!response.ok()) throw new Error(`Could not read ${route}/${id}: ${response.status()}`)
+      const item = await response.json()
+      const localized = item[`${field}_kk`]
+      const text = localized || item[field]
+      const language = localized ? "kk" : "en"
+      await page.goto(`${BASE}/staff/${route}?q=${id}`)
+      const row = page.getByRole("link", { name: text, exact: true })
+      await row.waitFor()
+      record(name, width, `correct title and text language in ${route} list for ${id}`, (await row.getAttribute("lang")) === language)
+      record(name, width, `populated ${route} list fits for ${id}`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await row.click()
+      const title = page.getByRole("heading", { name: text, exact: true, level: 1 })
+      await title.waitFor()
+      record(name, width, `correct title and text language in editor for ${id}`, (await title.locator("span[lang]").getAttribute("lang")) === language)
     }
   } catch (error) {
     record(name, width, "staff Kazakh localization", false, String(error).split("\n")[0])

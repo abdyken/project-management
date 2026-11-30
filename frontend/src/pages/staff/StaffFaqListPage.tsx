@@ -8,13 +8,14 @@ import { StaffListState } from "@/components/staff/StaffListState"
 import { StaffPageHeader } from "@/components/staff/StaffPageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { useStaffT } from "@/staff/i18n"
+import { useStaffLanguage, useStaffT } from "@/staff/i18n"
 import { filterBarClass, rowLinkClass, selectClass, tableClass, tableHeadClass, tableRowClass } from "@/staff/styles"
 
 const STATUSES: FaqStatus[] = ["published", "draft", "retired"]
 
 export function StaffFaqListPage() {
   const t = useStaffT()
+  const language = useStaffLanguage()
   const [params, setParams] = useSearchParams()
   const q = params.get("q") ?? ""
   const status = (params.get("status") as FaqStatus | null) ?? undefined
@@ -113,8 +114,8 @@ export function StaffFaqListPage() {
                     <tr key={item.faq_id} className={tableRowClass}>
                       <td className="hidden min-w-[4.5rem] text-xs text-muted-foreground @2xl:table-cell">{item.faq_id}</td>
                       <td>
-                        <Link to={`/staff/faq/${item.faq_id}`} className={rowLinkClass}>
-                          {item.question}
+                        <Link to={`/staff/faq/${item.faq_id}`} className={rowLinkClass} lang={language === "kk" && item.question_kk ? "kk" : "en"}>
+                          {(language === "kk" && item.question_kk) || item.question}
                         </Link>
                         <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere] @2xl:hidden">
                           {item.faq_id} · {item.category}

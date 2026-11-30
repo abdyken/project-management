@@ -75,6 +75,7 @@ class FaqListItem(BaseModel):
     status: FaqStatus
     category: str
     question: str
+    question_kk: str | None
     languages: list[Literal["en", "ru", "kk"]]
     last_update: str
     updated_at: datetime
