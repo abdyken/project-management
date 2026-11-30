@@ -156,6 +156,7 @@ export function StaffFaqEditPage() {
   const langName = (lang: Lang) => t(`edit.lang.${lang}`).replace(/\s*\(.*\)$/, "")
   const error = save.error ?? changeStatus.error
   const status = item.data?.status
+  const translatedQuestion = language === "kk" ? item.data?.question_kk : language === "ru" ? item.data?.question_ru : null
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
@@ -166,7 +167,9 @@ export function StaffFaqEditPage() {
     <form onSubmit={onSubmit} className="max-w-3xl">
       <StaffBackLink to="/staff/faq">{t("edit.back")}</StaffBackLink>
       <StaffPageHeader
-        title={isNew ? t("edit.newTitle") : (language === "ru" && item.data?.question_ru) || item.data?.question || faqId}
+        title={isNew ? t("edit.newTitle") : (
+          <span lang={translatedQuestion ? language : "en"}>{translatedQuestion || item.data?.question || faqId}</span>
+        )}
         className="[overflow-wrap:anywhere]"
       />
       {item.data && (

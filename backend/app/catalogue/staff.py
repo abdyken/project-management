@@ -93,6 +93,7 @@ class StaffProgramOut(ProgramCreate):
 class StaffProgramListItem(BaseModel):
     program_id: str
     title: str
+    title_kk: str | None
     degree_level: str
     faculty: str
     is_active: bool
@@ -220,6 +221,7 @@ def list_programs(
             StaffProgramListItem(
                 program_id=program.program_id,
                 title=program.title,
+                title_kk=program.title_kk,
                 degree_level=program.degree_level,
                 faculty=program.faculty,
                 is_active=program.is_active,

@@ -63,6 +63,7 @@ export type FaqListItem = {
   status: FaqStatus
   category: string
   question: string
+  question_kk?: string | null
   languages: FaqLanguage[]
   last_update: string
   updated_at: string
@@ -181,6 +182,7 @@ export type StaffProgram = StaffProgramFields & {
 export type StaffProgramListItem = {
   program_id: string
   title: string
+  title_kk?: string | null
   degree_level: string
   faculty: string
   is_active: boolean

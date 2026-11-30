@@ -74,6 +74,7 @@ def list_faq(
                 status=record.status,
                 category=record.category,
                 question=record.question,
+                question_kk=record.question_kk,
                 languages=languages_of(record),
                 last_update=record.last_update,
                 updated_at=record.updated_at,

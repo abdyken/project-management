@@ -8479,6 +8479,17 @@
             "type": "string",
             "title": "Question"
           },
+          "question_kk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Kk"
+          },
           "languages": {
             "items": {
               "type": "string",
@@ -8518,6 +8529,7 @@
           "status",
           "category",
           "question",
+          "question_kk",
           "languages",
           "last_update",
           "updated_at",
@@ -10840,6 +10852,17 @@
             "type": "string",
             "title": "Title"
           },
+          "title_kk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Kk"
+          },
           "degree_level": {
             "type": "string",
             "title": "Degree Level"
@@ -10888,6 +10911,7 @@
         "required": [
           "program_id",
           "title",
+          "title_kk",
           "degree_level",
           "faculty",
           "is_active",
