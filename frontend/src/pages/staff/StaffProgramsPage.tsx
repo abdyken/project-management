@@ -132,7 +132,9 @@ export function StaffProgramsPage() {
                         {program.documents_local} / {program.documents_international}
                       </td>
                       <td className="hidden text-xs text-muted-foreground @2xl:table-cell">
-                        {program.updated_at ? program.updated_at.slice(0, 10) : "—"}
+                        {program.updated_at ? (
+                          <time dateTime={program.updated_at.slice(0, 10)} className="whitespace-nowrap">{program.updated_at.slice(0, 10)}</time>
+                        ) : "—"}
                         {program.updated_by ? <span className="block [overflow-wrap:anywhere]">{program.updated_by}</span> : null}
                       </td>
                     </tr>

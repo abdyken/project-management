@@ -1,9 +1,10 @@
 import * as Dialog from "@radix-ui/react-dialog"
 import { ArrowUpRight, House, Menu, X, type LucideIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 import { Link, NavLink } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { useStaffT } from "@/staff/i18n"
+import { useStaffLanguage, useStaffT } from "@/staff/i18n"
 import { useStaffNav } from "@/staff/nav"
 
 function NavigationLink({ to, label, icon: Icon, end, insideDialog }: {
@@ -60,8 +61,19 @@ export function StaffNavigation({ insideDialog = false }: { insideDialog?: boole
 
 export function StaffMobileMenu({ name, role }: { name: string; role: string }) {
   const t = useStaffT()
+  const language = useStaffLanguage()
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 64rem)")
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setOpen(false)
+    }
+    desktop.addEventListener("change", closeOnDesktop)
+    return () => desktop.removeEventListener("change", closeOnDesktop)
+  }, [])
+
   return (
-    <Dialog.Root>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
         <Button variant="onField" size="icon" className="border-field-foreground/55 max-sm:size-10 lg:hidden" aria-label={t("nav.menu")}>
           <Menu className="size-5" aria-hidden="true" />
@@ -71,6 +83,7 @@ export function StaffMobileMenu({ name, role }: { name: string; role: string }) 
         <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/35" />
         <Dialog.Content
           aria-describedby={undefined}
+          lang={language}
           className="fixed inset-y-0 right-0 z-50 flex w-[min(100%,24rem)] flex-col overflow-y-auto bg-card shadow-overlay"
         >
           <div className="on-field flex min-h-16 items-center justify-between gap-4 bg-field px-4 py-2">
