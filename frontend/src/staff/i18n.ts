@@ -27,6 +27,7 @@ const en = {
 
   "login.title": "Log in to the staff area",
   "login.lead": "For the SDU admissions office. Accounts are created by the administrator.",
+  "login.campus": "SDU University campus",
   "login.email": "E-mail",
   "login.password": "Password",
   "login.submit": "Log in",
@@ -298,6 +299,7 @@ const ru: Record<StaffKey, string> = {
 
   "login.title": "Вход в служебный раздел",
   "login.lead": "Для приёмной комиссии SDU. Учётные записи создаёт администратор.",
+  "login.campus": "Кампус SDU University",
   "login.email": "Эл. почта",
   "login.password": "Пароль",
   "login.submit": "Войти",
