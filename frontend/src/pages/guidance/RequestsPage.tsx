@@ -21,7 +21,7 @@ import { randomId } from "@/lib/utils"
 import { useStaffT, type StaffKey } from "@/staff/i18n"
 import { filterBarClass, selectClass } from "@/staff/styles"
 
-// The staff side shows these labels from the staff dictionary, so Kazakh falls back to Russian.
+// The staff reply form has its own labels, separate from the applicant's question form.
 const STAFF_TEXT = {
   answer: "req.answer",
   answered: "req.answered",

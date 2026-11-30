@@ -250,7 +250,86 @@ async function staffStories(page, name, width) {
   await page.screenshot({ path: `${OUT}/staff-dashboard.png`, fullPage: true })
 }
 
+async function staffKazakh(browserType, name, width) {
+  const browser = await browserType.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width, height: 820 }, locale: "en-US" })
+    page.setDefaultTimeout(8000)
+    await page.goto(`${BASE}/staff/login`)
+    await page.getByRole("button", { name: "Қазақша", exact: true }).click()
+    const login = page.getByRole("heading", { name: "Қызметтік бөлімге кіру", exact: true })
+    await login.waitFor()
+    await page.screenshot({ path: `${OUT}/staff-kazakh-login-${name}-${width}.png` })
+    await page.getByLabel("Электрондық пошта", { exact: true }).fill(EMAIL)
+    await page.getByLabel("Құпиясөз", { exact: true }).fill(PASSWORD)
+    await page.getByRole("button", { name: "Кіру", exact: true }).click()
+    await page.waitForURL(/\/staff$/)
+    await page.getByRole("heading", { name: /^Сәлеметсіз бе/ }).waitFor()
+    await page.screenshot({ path: `${OUT}/staff-kazakh-home-${name}-${width}.png` })
+    record(name, width, "staff sign-in and overview appear in Kazakh", true)
+
+    if (width < 1024) {
+      await page.getByRole("button", { name: "Мәзір", exact: true }).click()
+      const menu = page.getByRole("dialog", { name: "Қызметтік бөлім" })
+      await menu.waitFor()
+      record(name, width, "staff mobile menu declares Kazakh", (await menu.getAttribute("lang")) === "kk")
+      await menu.getByRole("link", { name: "Жиі қойылатын сұрақтар", exact: true }).click()
+      await page.waitForURL(/\/staff\/faq$/)
+      await menu.waitFor({ state: "hidden" })
+    }
+
+    for (const [route, heading] of [
+      ["faq", "Жиі қойылатын сұрақтар"],
+      ["faq/new", "Жиі қойылатын сұрақты қосу"],
+      ["programs", "Бағдарламалар және құжаттар тізімі"],
+      ["programs/new", "Жаңа бағдарлама"],
+      ["applications", "Өтінімдер"],
+      ["requests", "Талапкерлердің сұрақтары"],
+      ["inbox", "Жауапсыз сұрақтар"],
+      ["dashboard", "Талапкерлер не туралы сұрайды"],
+    ]) {
+      await page.goto(`${BASE}/staff/${route}`)
+      const title = page.getByRole("heading", { name: heading, exact: true, level: 1 })
+      await title.waitFor()
+      record(name, width, `Kazakh persists on /staff/${route}`, await title.evaluate((node) => node.closest("[lang]")?.lang === "kk"))
+      record(name, width, `Kazakh layout fits on /staff/${route}`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    }
+
+    for (const [route, id, field] of [
+      ["faq", "faq-002", "question"],
+      ["faq", "faq-001", "question"],
+      ["programs", "6B06102", "title"],
+    ]) {
+      const response = await page.request.get(`${BASE}/api/staff/${route}/${id}`)
+      if (!response.ok()) throw new Error(`Could not read ${route}/${id}: ${response.status()}`)
+      const item = await response.json()
+      const localized = item[`${field}_kk`]
+      const text = localized || item[field]
+      const language = localized ? "kk" : "en"
+      await page.goto(`${BASE}/staff/${route}?q=${id}`)
+      const row = page.getByRole("link", { name: text, exact: true })
+      await row.waitFor()
+      record(name, width, `correct title and text language in ${route} list for ${id}`, (await row.getAttribute("lang")) === language)
+      record(name, width, `populated ${route} list fits for ${id}`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await row.click()
+      const title = page.getByRole("heading", { name: text, exact: true, level: 1 })
+      await title.waitFor()
+      record(name, width, `correct title and text language in editor for ${id}`, (await title.locator("span[lang]").getAttribute("lang")) === language)
+    }
+  } catch (error) {
+    record(name, width, "staff Kazakh localization", false, String(error).split("\n")[0])
+  } finally {
+    await browser.close()
+  }
+}
+
 const RUNS = qaRuns()
+const testedKazakh = new Set()
+for (const { type, name, width } of RUNS) {
+  if (testedKazakh.has(name)) continue
+  testedKazakh.add(name)
+  await staffKazakh(type, name, width)
+}
 for (const { type, name, width } of RUNS) await run(type, name, width)
 
 const failed = results.filter((r) => !r.ok)

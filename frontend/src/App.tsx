@@ -82,7 +82,7 @@ export default function App() {
             path="/staff/*"
             element={
               <ErrorBoundary>
-                <Suspense fallback={<PageLoading staff />}>
+                <Suspense fallback={<PageLoading />}>
                   <StaffArea />
                 </Suspense>
               </ErrorBoundary>

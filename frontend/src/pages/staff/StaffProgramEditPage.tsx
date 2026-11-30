@@ -15,7 +15,7 @@ import {
 } from "@/api/staff"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { type StaffKey, staffErrorKey, useStaffT } from "@/staff/i18n"
+import { type StaffKey, staffErrorKey, useStaffLanguage, useStaffT } from "@/staff/i18n"
 import { editorPanelClass, selectClass } from "@/staff/styles"
 import { invalidateProgramData } from "@/lib/public-cache"
 import { GuidanceEditor } from "@/components/staff/GuidanceEditor"
@@ -214,6 +214,7 @@ function DocumentsEditor({ program, applicantType }: { program: StaffProgram; ap
 
 export function StaffProgramEditPage() {
   const t = useStaffT()
+  const language = useStaffLanguage()
   const { programId } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -251,6 +252,7 @@ export function StaffProgramEditPage() {
   }
 
   const facts = draft ?? (program.data ? toFacts(program.data) : EMPTY_FACTS)
+  const kazakhTitle = language === "kk" ? program.data?.title_kk : null
   const update = (patch: Partial<Facts>) => {
     setDraft({ ...facts, ...patch })
     setSaved(false)
@@ -273,7 +275,11 @@ export function StaffProgramEditPage() {
   return (
     <div className="max-w-4xl">
       <StaffBackLink to="/staff/programs">{t("prog.back")}</StaffBackLink>
-      <StaffPageHeader title={isNew ? t("prog.newTitle") : program.data?.title} description={program.data?.program_id} className="[overflow-wrap:anywhere]" />
+      <StaffPageHeader
+        title={isNew ? t("prog.newTitle") : <span lang={kazakhTitle ? "kk" : "en"}>{kazakhTitle || program.data?.title}</span>}
+        description={program.data?.program_id}
+        className="[overflow-wrap:anywhere]"
+      />
       {program.data?.updated_by && (
         <p className="mt-1 text-xs text-muted-foreground">
           {t("edit.updatedBy", { date: program.data.updated_at!.slice(0, 10), name: program.data.updated_by })}

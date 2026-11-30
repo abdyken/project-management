@@ -7,13 +7,14 @@ import { StaffListState } from "@/components/staff/StaffListState"
 import { StaffPageHeader } from "@/components/staff/StaffPageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { useStaffT } from "@/staff/i18n"
+import { useStaffLanguage, useStaffT } from "@/staff/i18n"
 import { filterBarClass, rowLinkClass, selectClass, tableClass, tableHeadClass, tableRowClass } from "@/staff/styles"
 
 const DEGREES = ["bachelor", "master", "phd"] as const
 
 export function StaffProgramsPage() {
   const t = useStaffT()
+  const language = useStaffLanguage()
   const [params, setParams] = useSearchParams()
   const q = params.get("q") ?? ""
   const degree = params.get("degree_level") ?? ""
@@ -112,8 +113,8 @@ export function StaffProgramsPage() {
                     <tr key={program.program_id} className={tableRowClass}>
                       <td className="hidden text-xs text-muted-foreground [overflow-wrap:anywhere] @2xl:table-cell">{program.program_id}</td>
                       <td>
-                        <Link to={`/staff/programs/${program.program_id}`} className={rowLinkClass}>
-                          {program.title}
+                        <Link to={`/staff/programs/${program.program_id}`} className={rowLinkClass} lang={language === "kk" && program.title_kk ? "kk" : "en"}>
+                          {(language === "kk" && program.title_kk) || program.title}
                         </Link>
                         {!program.is_active && (
                           <span className="ml-2 inline-block bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{t("cat.archived")}</span>
