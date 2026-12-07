@@ -332,6 +332,8 @@ function Form({ application, statusBox }: { application: Application; statusBox:
 
   return (
     <>
+      <Documents application={application} />
+
       <form ref={formRef} onSubmit={onSubmit} className="mt-10" aria-labelledby="form-title">
         <h2 id="form-title" className="text-2xl font-medium">
           {t("formTitle")}
@@ -404,8 +406,6 @@ function Form({ application, statusBox }: { application: Application; statusBox:
           </p>
         )}
       </form>
-
-      <Documents application={application} />
 
       {!locked && (
         <section aria-labelledby="submit-title" className="mt-10 border-t border-border pt-8">
