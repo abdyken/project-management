@@ -1,0 +1,2 @@
+This is a plain text file with a .pdf name.
+The portal checks the file content, not the name, so it must refuse this file.
