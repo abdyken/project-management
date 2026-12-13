@@ -25,6 +25,7 @@ from app.staff.router import STAFF_RESPONSES, require_staff
 PROGRAM_EXISTS = "PROGRAM_EXISTS"
 ApplicantType = Literal["local", "international"]
 APPLICANT_TYPES: tuple[ApplicantType, ...] = ("local", "international")
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
 
 def _blank_to_none(value: object) -> object:
@@ -156,6 +157,25 @@ def _document_key(name: str) -> str:
     return " ".join(name.split()).casefold()
 
 
+def _long_date(value: date) -> str:
+    return f"{value.day} {MONTHS[value.month - 1]} {value.year}"
+
+
+def _move_document_deadlines(
+    session: Session, program_id: str, applicant_type: ApplicantType, old: date | None, new: date | None
+) -> None:
+    """The document rows repeat the deadline as text ("... before 25 August 2026"); a new date must reach them too."""
+    if old is None or new is None or old == new:
+        return
+    for row in session.scalars(
+        select(ProgramDocumentRequirement).where(
+            ProgramDocumentRequirement.program_id == program_id,
+            ProgramDocumentRequirement.applicant_type == applicant_type,
+        )
+    ):
+        row.deadline = row.deadline.replace(_long_date(old), _long_date(new))
+
+
 def _touch(program: Program, user: StaffUser) -> None:
     program.updated_by_id = user.id
     program.updated_at = datetime.now(timezone.utc)
@@ -280,8 +300,11 @@ def update_program(program_id: ProgramId, body: ProgramFields, user: Staff, sess
     program = session.get(Program, program_id)
     if program is None:
         return _not_found()
+    old_deadlines = {kind: getattr(program, f"deadline_{kind}") for kind in APPLICANT_TYPES}
     for field, value in body.model_dump().items():
         setattr(program, field, value)
+    for kind, old in old_deadlines.items():
+        _move_document_deadlines(session, program_id, kind, old, getattr(program, f"deadline_{kind}"))
     _touch(program, user)
     session.commit()
     return _out(session, program)

@@ -51,7 +51,7 @@ function Decide({ application, statusBox, onSaved }: { application: StaffApplica
       if (isApiError(error) && error.code === "INVALID_STATUS_CHANGE") void cache.invalidateQueries({ queryKey: ["staff", "applications", "detail", application.id] })
     },
   })
-  if (options.length === 0) return <p className="mt-6 border border-border bg-field-tint p-4 text-sm text-field-deep">{t("app.closed")}</p>
+  if (options.length === 0) return <p className="mt-6 border border-border bg-field-tint p-4 text-sm text-field-deep">{t(application.status === "needs_changes" ? "app.waitingApplicant" : "app.closed")}</p>
   const needsNote = NOTE_REQUIRED.includes(status) && !note.trim()
   function onSubmit(event: FormEvent) {
     event.preventDefault()
