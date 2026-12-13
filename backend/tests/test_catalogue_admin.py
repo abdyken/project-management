@@ -84,6 +84,21 @@ def test_fee_edit_is_used_by_the_catalogue_and_the_assistant_at_once(officer):
     assert "41,500" not in answer
 
 
+def test_deadline_change_moves_the_date_in_the_document_list(officer):
+    program = officer.get("/api/staff/programs/6B01505").json()
+    assert program["deadline_local"] == "2026-08-25"
+    local_before = [doc["deadline"] for doc in program["documents"]["local"]]
+    international_before = [doc["deadline"] for doc in program["documents"]["international"]]
+    assert any("25 August 2026" in deadline for deadline in local_before)
+
+    officer.put("/api/staff/programs/6B01505", json={**_fields(program), "deadline_local": "2026-08-28"})
+
+    checklist = officer.get("/api/programs/6B01505/checklist", params={"applicant_type": "local"}).json()["items"]
+    assert [item["deadline"] for item in checklist] == [deadline.replace("25 August 2026", "28 August 2026") for deadline in local_before]
+    saved = officer.get("/api/staff/programs/6B01505").json()
+    assert [doc["deadline"] for doc in saved["documents"]["international"]] == international_before
+
+
 def test_unknown_values_stay_not_published(officer):
     program = officer.get("/api/staff/programs/6B04104").json()
     saved = officer.put("/api/staff/programs/6B04104", json={**_fields(program), "language": "  ", "deadline_local": None})
