@@ -124,6 +124,14 @@ export function GapList({ gaps }: { gaps: string[] }) {
     </ul>
   ) : null
 }
+// Every check is met and the only gap is that the office has not confirmed the full list:
+// say that the checked requirements are met; the gap note below still says the rest.
+function verdict(result: Eligibility) {
+  const onlyCoverageGap = result.gaps.every((gap) => gap === "requirements_incomplete")
+  const allMet = result.checks.length > 0 && result.checks.every((check) => check.status === "pass")
+  return result.status === "insufficient_data" && onlyCoverageGap && allMet ? "all_checked_met" : result.status
+}
+
 export function EligibilityResult({ result }: { result: Eligibility }) {
   const t = useGuidanceT()
   return (
@@ -131,7 +139,7 @@ export function EligibilityResult({ result }: { result: Eligibility }) {
       aria-live="polite"
       className="mt-8 border-2 border-border bg-card p-6"
     >
-      <h2 className="text-xl font-medium">{t(result.status)}</h2>
+      <h2 className="text-xl font-medium">{t(verdict(result))}</h2>
       <p className="mt-2 text-sm text-muted-foreground">{t("disclaimer")}</p>
       <GapList gaps={result.gaps} />
       <ul className="mt-4 divide-y divide-border">
@@ -624,10 +632,9 @@ export function RecommendationsPage() {
                   .map((r) => t.code(r.replace("interest:", "")))
                   .join(", ")}
               </p>
-              <p className="mt-2 text-sm font-medium">
-                {t(item.eligibility.status)}
-              </p>
-              <GapList gaps={item.gaps} />
+              <GapList
+                gaps={item.gaps.filter((gap) => !item.eligibility.gaps.includes(gap))}
+              />
               <Link
                 className="mt-4 inline-block text-sm underline"
                 to={`/programs/${item.program.program_id}`}
