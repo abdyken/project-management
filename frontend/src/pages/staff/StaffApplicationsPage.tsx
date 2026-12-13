@@ -101,6 +101,7 @@ export function StaffApplicationsPage() {
                   #{item.id} · {item.program.program_id} · {t(`app.type.${item.applicant_type}`)}
                 </p>
                 <p className="mt-1 font-semibold [overflow-wrap:anywhere]">{item.full_name ?? item.applicant_email}</p>
+                {item.full_name && <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{item.applicant_email}</p>}
                 <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{programTitle(item.program)}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {item.submitted_at && <>{t("app.submitted", { date: date(item.submitted_at) })} · </>}
