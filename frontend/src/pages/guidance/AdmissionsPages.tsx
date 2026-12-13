@@ -377,10 +377,14 @@ function ProgramSelect({
           onChange={(e) => onChange(e.target.value)}
         >
           <option value="">{t("choose")}</option>
-          {programs.data?.programs.map((p) => (
-            <option key={p.program_id} value={p.program_id}>
-              {p.program_id} · {programTitle(p)}
-            </option>
+          {(["bachelor", "master", "phd"] as const).map((level) => (
+            <optgroup key={level} label={t(level)}>
+              {programs.data?.programs.filter((p) => p.degree_level === level).map((p) => (
+                <option key={p.program_id} value={p.program_id}>
+                  {programTitle(p)} · {p.program_id}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </Field>
