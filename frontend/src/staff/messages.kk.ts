@@ -152,6 +152,7 @@ export const kk: Record<StaffKey, string> = {
   "app.save": "Мәртебені сақтау",
   "app.saving": "Сақталуда…",
   "app.closed": "Өтінім жабық. Мәртебесін енді өзгерту мүмкін емес.",
+  "app.waitingApplicant": "Талапкер өтінімді түзетіп жатыр. Ол қайта жібергеннен кейін мәртебені өзгертуге болады.",
   "app.currentNote": "Ағымдағы түсініктеме",
   "app.previous": "Алдыңғы",
   "app.next": "Келесі",
