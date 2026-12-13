@@ -208,6 +208,7 @@ export const kk: Record<StaffKey, string> = {
   "dash.answered": "Жауап берілді",
   "dash.unanswered": "Жауапсыз",
   "dash.ratings": "Бағалар",
+  "dash.helpfulShare": "Пайдалы: {share}",
   "dash.perDay": "Күндер бойынша сұрақтар",
   "dash.topQuestions": "Ең жиі қойылған сұрақтар",
   "dash.topSources": "Ең жиі қолданылған жауаптар",

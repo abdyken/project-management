@@ -236,6 +236,7 @@ export function StaffDashboardPage() {
         <Metric label={t("dash.unanswered")} value={share(data.unanswered)} note={String(data.unanswered)} />
         <Metric
           label={t("dash.ratings")}
+          note={data.ratings.up + data.ratings.down ? t("dash.helpfulShare", { share: `${Math.round((data.ratings.up / (data.ratings.up + data.ratings.down)) * 100)}%` }) : undefined}
           value={
             <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-3xl">
               <span className="inline-flex items-center gap-1.5">
