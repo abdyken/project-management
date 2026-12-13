@@ -67,7 +67,7 @@ export function ProgramsPage() {
       </section>
 
       <div className="mx-auto grid max-w-[84rem] gap-10 px-4 pt-16 pb-24 sm:px-6 grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12 lg:px-8 lg:pt-20">
-        <aside aria-label={t("filters.title")} className="lg:sticky lg:top-6 lg:self-start">
+        <aside aria-label={t("filters.title")} className="lg:sticky lg:top-6 lg:self-start lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-2">
           <FilterPanel values={filters} options={optionsQuery.data ?? NO_OPTIONS} onChange={updateFilters} />
           {optionsQuery.isError && !query.isError ? (
             <div role="alert" className="mt-4 space-y-3 text-sm text-muted-foreground">
